@@ -1,0 +1,50 @@
+import { useMemo } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { useEvent } from "@/hooks/useEvent";
+import { usePhotos } from "@/hooks/usePhotos";
+import { WallHeader, MarqueeGrid, HeroReveal, EmptyWall } from "./components";
+import { useDemoMode } from "./hooks";
+import { buildColumns } from "./utils/functions";
+
+export default function WallPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const isDemo = searchParams.get("demo") === "1";
+
+  const { event: realEvent } = useEvent(isDemo ? "" : (slug ?? ""));
+  const { photos: realPhotos, loading, latestPhoto: realLatest } = usePhotos(
+    isDemo ? undefined : realEvent?.id,
+  );
+  const { demoEvent, demoPhotos, demoLatest } = useDemoMode(isDemo);
+
+  const event = isDemo ? demoEvent : realEvent;
+  const photos = isDemo ? demoPhotos : realPhotos;
+  const hero = isDemo ? demoLatest : realLatest;
+
+  const uploadUrl = `${window.location.origin}/e/${slug ?? "demo"}`;
+  const columns = useMemo(() => buildColumns(photos), [photos]);
+
+  if (!isDemo && loading) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <p className="text-muted-foreground">Cargando muro…</p>
+      </main>
+    );
+  }
+
+  if (!event) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <p className="text-muted-foreground">Evento no encontrado</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen overflow-hidden relative">
+      <WallHeader event={event} photoCount={photos.length} uploadUrl={uploadUrl} />
+      {photos.length === 0 ? <EmptyWall /> : <MarqueeGrid columns={columns} />}
+      <HeroReveal hero={hero} />
+    </main>
+  );
+}
