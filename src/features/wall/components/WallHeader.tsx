@@ -2,7 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { QR_FG_COLOR } from "../utils/constants";
 import type { WallHeaderProps } from "../interfaces";
 
-export function WallHeader({ event, photoCount, uploadUrl }: WallHeaderProps) {
+export const WallHeader = ({ event, photoCount, uploadUrl }: WallHeaderProps) => {
   return (
     <header className="absolute top-0 inset-x-0 z-30 p-3 sm:p-5 lg:p-8 flex items-start justify-between pointer-events-none">
       <div className="bg-background/70 backdrop-blur-md rounded-xl sm:rounded-2xl px-3 sm:px-5 py-2 sm:py-3 border border-border shadow-soft pointer-events-auto max-w-[55%] sm:max-w-none">

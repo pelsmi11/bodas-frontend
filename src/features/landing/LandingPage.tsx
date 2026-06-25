@@ -1,9 +1,11 @@
+import { useParams } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { HeroSection, QrCard, HowItWorksSection } from "./components";
 import { useLanding } from "./hooks";
 
-export default function LandingPage() {
-  const { slug, setSlug, event, uploadUrl } = useLanding();
+const LandingPage = () => {
+  const { eventToken } = useParams<{ eventToken: string }>();
+  const { event, uploadUrl } = useLanding(eventToken ?? "");
 
   return (
     <main className="min-h-screen">
@@ -14,12 +16,10 @@ export default function LandingPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-12 items-center">
-          <HeroSection slug={slug} />
+          <HeroSection eventToken={eventToken ?? ""} />
           <QrCard
             event={event}
-            slug={slug}
             uploadUrl={uploadUrl}
-            onSlugChange={setSlug}
           />
         </div>
       </section>
@@ -28,3 +28,5 @@ export default function LandingPage() {
     </main>
   );
 }
+
+export default LandingPage;

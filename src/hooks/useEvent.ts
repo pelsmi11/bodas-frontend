@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import type { Event } from "@/types";
-import { getEventBySlug } from "@/services/events.service";
+import { getEventByeventToken } from "@/services/events.service";
 
-export function useEvent(slug: string) {
+export const useEvent = (eventToken: string) => {
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
 
   useEffect(() => {
-    if (!slug) {
+    if (!eventToken) {
       setLoading(false);
       return;
     }
@@ -17,7 +17,7 @@ export function useEvent(slug: string) {
     setLoading(true);
     setError("");
 
-    getEventBySlug(slug)
+    getEventByeventToken(eventToken)
       .then((data) => {
         if (!cancelled) setEvent(data);
       })
@@ -31,7 +31,7 @@ export function useEvent(slug: string) {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [eventToken]);
 
   return { event, loading, error };
 }

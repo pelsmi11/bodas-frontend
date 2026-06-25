@@ -1,6 +1,6 @@
 import type { PhotoCardProps } from "../interfaces";
 
-export function PhotoCard({ photo, duplicateIndex }: PhotoCardProps) {
+export const PhotoCard = ({ photo, duplicateIndex }: PhotoCardProps) => {
   return (
     <figure
       key={`${photo.id}-${duplicateIndex}`}

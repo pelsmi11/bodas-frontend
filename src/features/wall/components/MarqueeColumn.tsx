@@ -1,7 +1,7 @@
 import { PhotoCard } from "./PhotoCard";
 import type { MarqueeColumnProps } from "../interfaces";
 
-export function MarqueeColumn({ photos, direction, speed }: MarqueeColumnProps) {
+export const MarqueeColumn = ({ photos, direction, speed }: MarqueeColumnProps) => {
   const duplicated = [...photos, ...photos];
 
   return (

@@ -1,7 +1,7 @@
 import { Sparkles } from "lucide-react";
 import type { HeroRevealProps } from "../interfaces";
 
-export function HeroReveal({ hero }: HeroRevealProps) {
+export const HeroReveal = ({ hero }: HeroRevealProps) => {
   if (!hero) return null;
 
   return (

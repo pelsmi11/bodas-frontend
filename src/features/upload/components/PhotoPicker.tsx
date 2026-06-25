@@ -1,7 +1,7 @@
 import { Camera } from "lucide-react";
 import type { PhotoPickerProps } from "../interfaces";
 
-export function PhotoPicker({ preview, inputRef, onPick }: PhotoPickerProps) {
+export const PhotoPicker = ({ preview, inputRef, onPick }: PhotoPickerProps) => {
   return (
     <label className="block">
       <span className="text-xs uppercase tracking-widest text-muted-foreground">Tu foto</span>

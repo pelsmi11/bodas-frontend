@@ -1,7 +1,7 @@
 import { Heart } from "lucide-react";
 import { HOW_IT_WORKS_STEPS } from "../utils/constants";
 
-export function HowItWorksSection() {
+export const HowItWorksSection = () => {
   return (
     <>
       <section className="px-6 py-16 max-w-5xl mx-auto">

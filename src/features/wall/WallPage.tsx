@@ -6,12 +6,12 @@ import { WallHeader, MarqueeGrid, HeroReveal, EmptyWall } from "./components";
 import { useDemoMode } from "./hooks";
 import { buildColumns } from "./utils/functions";
 
-export default function WallPage() {
-  const { slug } = useParams<{ slug: string }>();
+const WallPage = () => {
+  const { eventToken } = useParams<{ eventToken: string }>();
   const [searchParams] = useSearchParams();
   const isDemo = searchParams.get("demo") === "1";
 
-  const { event: realEvent } = useEvent(isDemo ? "" : (slug ?? ""));
+  const { event: realEvent } = useEvent(isDemo ? "" : (eventToken ?? ""));
   const { photos: realPhotos, loading, latestPhoto: realLatest } = usePhotos(
     isDemo ? undefined : realEvent?.id,
   );
@@ -21,7 +21,7 @@ export default function WallPage() {
   const photos = isDemo ? demoPhotos : realPhotos;
   const hero = isDemo ? demoLatest : realLatest;
 
-  const uploadUrl = `${window.location.origin}/e/${slug ?? "demo"}`;
+  const uploadUrl = `${window.location.origin}/event/${eventToken}/upload`;
   const columns = useMemo(() => buildColumns(photos), [photos]);
 
   if (!isDemo && loading) {
@@ -48,3 +48,5 @@ export default function WallPage() {
     </main>
   );
 }
+
+export default WallPage;

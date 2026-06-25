@@ -11,10 +11,10 @@ import {
   SEED_COUNT,
 } from "../utils/constants";
 
-export function useDemoMode(isDemo: boolean) {
+export const useDemoMode = (isDemo: boolean) => {
   const [demoEvent] = useState({
     id: "demo",
-    slug: "demo",
+    eventToken: "demo",
     title: "Ana & Carlos",
     subtitle: "Modo demostración · 8 de mayo",
   });

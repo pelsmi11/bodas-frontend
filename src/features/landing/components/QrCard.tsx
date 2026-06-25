@@ -3,7 +3,7 @@ import { QrCode } from "lucide-react";
 import { QR_FG_COLOR } from "../utils/constants";
 import type { QrCardProps } from "../interfaces";
 
-export function QrCard({ event, slug, uploadUrl, onSlugChange }: QrCardProps) {
+export const QrCard = ({ event, uploadUrl }: QrCardProps) => {
   return (
     <div className="animate-float-in [animation-delay:120ms]">
       <div className="relative">
@@ -19,7 +19,7 @@ export function QrCard({ event, slug, uploadUrl, onSlugChange }: QrCardProps) {
           </div>
 
           <div className="mt-6 aspect-square rounded-2xl bg-romance flex items-center justify-center p-6">
-            {slug ? (
+            {uploadUrl ? (
               <QRCodeSVG
                 value={uploadUrl}
                 size={280}
@@ -33,17 +33,6 @@ export function QrCard({ event, slug, uploadUrl, onSlugChange }: QrCardProps) {
           </div>
 
           <div className="mt-6 flex flex-col gap-3">
-            <label className="block text-xs uppercase tracking-widest text-muted-foreground">
-              Código del evento
-            </label>
-            <input
-              type="text"
-              value={slug}
-              onChange={(e) =>
-                onSlugChange(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-              }
-              className="w-full px-4 py-2 rounded-full bg-muted border border-border font-body text-center focus:outline-none focus:ring-2 focus:ring-ring"
-            />
             <p className="text-xs text-center text-muted-foreground break-all">
               {uploadUrl}
             </p>

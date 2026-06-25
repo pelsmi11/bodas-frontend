@@ -1,6 +1,6 @@
 import { Heart } from "lucide-react";
 
-export function EmptyWall() {
+export const EmptyWall = () => {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center text-center p-8">
       <Heart className="size-12 sm:size-16 text-primary mb-4 animate-shimmer" />

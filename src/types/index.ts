@@ -1,6 +1,6 @@
 export interface Event {
   id: string;
-  slug: string;
+  eventToken: string;
   title: string;
   subtitle: string | null;
 }

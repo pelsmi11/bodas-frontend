@@ -4,9 +4,9 @@ import { useEvent } from "@/hooks/useEvent";
 import { PhotoPicker, UploadForm } from "./components";
 import { useUploadForm } from "./hooks";
 
-export default function UploadPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const { event, loading: eventLoading } = useEvent(slug ?? "");
+const UploadPage = () => {
+  const { eventToken } = useParams<{ eventToken: string }>();
+  const { event, loading: eventLoading } = useEvent(eventToken ?? "");
   const form = useUploadForm(event?.id);
 
   if (eventLoading) {
@@ -22,7 +22,7 @@ export default function UploadPage() {
       <main className="min-h-screen flex items-center justify-center px-6">
         <div className="text-center">
           <p className="text-muted-foreground mb-4">Evento no encontrado</p>
-          <Link to="/" className="text-primary underline">Volver al inicio</Link>
+          <Link to={`/event/${eventToken}`} className="text-primary underline">Volver al inicio</Link>
         </div>
       </main>
     );
@@ -68,3 +68,5 @@ export default function UploadPage() {
     </main>
   );
 }
+
+export default UploadPage;

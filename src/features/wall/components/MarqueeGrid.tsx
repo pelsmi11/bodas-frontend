@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { MarqueeColumn } from "./MarqueeColumn";
 import type { MarqueeGridProps } from "../interfaces";
 
-export function MarqueeGrid({ columns }: MarqueeGridProps) {
+export const MarqueeGrid = ({ columns }: MarqueeGridProps) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 p-2 sm:p-3 h-screen">
       {columns.map((col, ci) => (

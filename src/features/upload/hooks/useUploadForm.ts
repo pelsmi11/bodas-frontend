@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { uploadPhoto } from "@/services/photos.service";
 import { LOCALSTORAGE_NAME_KEY, SUCCESS_DISPLAY_MS } from "../utils/constants";
 
-export function useUploadForm(eventId: string | undefined) {
+export const useUploadForm = (eventId: string | undefined) => {
   const [name, setName] = useState(
     () => localStorage.getItem(LOCALSTORAGE_NAME_KEY) ?? "",
   );

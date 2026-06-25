@@ -1,7 +1,7 @@
 import { Upload, Check, Loader2 } from "lucide-react";
 import type { UploadFormProps } from "../interfaces";
 
-export function UploadForm({
+export const UploadForm = ({
   name,
   message,
   uploading,
@@ -11,7 +11,7 @@ export function UploadForm({
   onNameChange,
   onMessageChange,
   onSubmit,
-}: UploadFormProps) {
+}: UploadFormProps) => {
   return (
     <>
       <div className="mt-5 flex flex-col gap-3">

@@ -5,7 +5,7 @@ import {
   uploadPhoto,
 } from "@/services/photos.service";
 
-export function usePhotos(eventId: string | undefined) {
+export const usePhotos = (eventId: string | undefined) => {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
