@@ -5,7 +5,19 @@ import { useLanding } from "./hooks";
 
 const LandingPage = () => {
   const { eventToken } = useParams<{ eventToken: string }>();
-  const { event, uploadUrl } = useLanding(eventToken ?? "");
+  const { event, uploadUrl, loading, error } = useLanding(eventToken ?? "");
+
+  if (loading) {
+    return <main className="min-h-screen flex items-center justify-center">Cargando…</main>;
+  }
+
+  if (!event) {
+    return (
+      <main className="min-h-screen flex items-center justify-center text-muted-foreground">
+        {error || "Evento no encontrado"}
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen">

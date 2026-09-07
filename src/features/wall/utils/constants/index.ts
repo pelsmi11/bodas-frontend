@@ -8,15 +8,3 @@ export const DEMO_IMAGES = Array.from(
   { length: 18 },
   (_, i) => `https://picsum.photos/seed/wall${i}/600/800`,
 );
-
-export const DEMO_NAMES = [
-  "Ana", "Carlos", "María", "Pedro", "Lucía", "Sofía",
-  "Diego", "Camila", "Javier", "Valentina", "Mateo",
-  "Isabella", "Andrés", "Emma", "Nicolás",
-];
-
-export const DEMO_MSGS = [
-  "¡Felicidades!", "Que viva el amor 💍", "Inolvidable",
-  "Para siempre", "Brindis 🥂", "Qué momento",
-  "Los amo", "Bailando toda la noche", "Recuerdo eterno", "",
-];

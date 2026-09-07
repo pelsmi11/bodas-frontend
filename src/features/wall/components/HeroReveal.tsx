@@ -16,22 +16,10 @@ export const HeroReveal = ({ hero }: HeroRevealProps) => {
         </div>
         <figure className="rounded-2xl sm:rounded-3xl overflow-hidden shadow-petal border border-border bg-card animate-zoom-in">
           <img
-            src={hero.public_url}
-            alt=""
+            src={hero.imageUrl}
+            alt="Nueva foto compartida por un invitado"
             className="w-full max-h-[55vh] sm:max-h-[65vh] lg:max-h-[70vh] object-cover"
           />
-          <figcaption className="p-3 sm:p-6 text-center">
-            {hero.uploader_name && (
-              <p className="font-display text-2xl sm:text-4xl italic text-primary">
-                {hero.uploader_name}
-              </p>
-            )}
-            {hero.message && (
-              <p className="text-muted-foreground mt-1 sm:mt-2 text-sm sm:text-base">
-                "{hero.message}"
-              </p>
-            )}
-          </figcaption>
         </figure>
       </div>
     </div>

@@ -1,2 +1,1 @@
-export const LOCALSTORAGE_NAME_KEY = "petals-name";
-export const SUCCESS_DISPLAY_MS = 2400;
+export const SUCCESS_DISPLAY_MS = 4000;

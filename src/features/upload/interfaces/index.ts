@@ -7,13 +7,10 @@ export interface PhotoPickerProps {
 }
 
 export interface UploadFormProps {
-  name: string;
-  message: string;
   uploading: boolean;
   done: boolean;
   error: string;
   hasFile: boolean;
-  onNameChange: (value: string) => void;
-  onMessageChange: (value: string) => void;
+  sessionReady: boolean;
   onSubmit: () => void;
 }

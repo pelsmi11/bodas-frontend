@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Photo } from "@/types";
-import { pick } from "../utils/functions";
 import {
   DEMO_IMAGES,
   DEMO_INTERVAL_MS,
-  DEMO_MSGS,
-  DEMO_NAMES,
   HERO_DISPLAY_MS,
   MAX_PHOTOS,
   SEED_COUNT,
@@ -13,12 +10,18 @@ import {
 
 export const useDemoMode = (isDemo: boolean) => {
   const [demoEvent] = useState({
-    id: "demo",
     eventToken: "demo",
-    title: "Ana & Carlos",
-    subtitle: "Modo demostración · 8 de mayo",
+    name: "Ana & Carlos",
+    eventDate: "2026-05-08T18:00:00Z",
+    description: "Modo demostración · 8 de mayo",
   });
-  const [demoPhotos, setDemoPhotos] = useState<Photo[]>([]);
+  const [demoPhotos, setDemoPhotos] = useState<Photo[]>(() =>
+    Array.from({ length: SEED_COUNT }, (_, index) => ({
+      id: `seed-${index}`,
+      imageUrl: DEMO_IMAGES[index % DEMO_IMAGES.length],
+      uploadedAt: new Date(Date.now() - index * 60_000).toISOString(),
+    })),
+  );
   const [demoLatest, setDemoLatest] = useState<Photo | null>(null);
   const heroTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -31,23 +34,12 @@ export const useDemoMode = (isDemo: boolean) => {
   useEffect(() => {
     if (!isDemo) return;
 
-    const seed: Photo[] = Array.from({ length: SEED_COUNT }, (_, i) => ({
-      id: `seed-${i}`,
-      public_url: DEMO_IMAGES[i % DEMO_IMAGES.length],
-      uploader_name: pick(DEMO_NAMES),
-      message: pick(DEMO_MSGS),
-      created_at: new Date(Date.now() - i * 60_000).toISOString(),
-    }));
-    setDemoPhotos(seed);
-
     const interval = setInterval(() => {
       const idx = Math.floor(Math.random() * DEMO_IMAGES.length);
       const p: Photo = {
         id: `live-${Date.now()}`,
-        public_url: DEMO_IMAGES[idx],
-        uploader_name: pick(DEMO_NAMES),
-        message: pick(DEMO_MSGS),
-        created_at: new Date().toISOString(),
+        imageUrl: DEMO_IMAGES[idx],
+        uploadedAt: new Date().toISOString(),
       };
       setDemoPhotos((prev) => [p, ...prev].slice(0, MAX_PHOTOS));
       showHero(p);

@@ -1,41 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Photo, UploadPhotoParams } from "@/types";
+import type { Photo } from "@/types";
 import {
-  getPhotosByEventId,
-  uploadPhoto,
+  getEventStreamUrl,
+  getPhotosByEventToken,
+  parsePhotoEvent,
 } from "@/services/photos.service";
 
-export const usePhotos = (eventId: string | undefined) => {
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>("");
+const MAX_PHOTOS = 120;
+
+interface PhotosState {
+  token: string;
+  photos: Photo[];
+  error: string;
+}
+
+export const usePhotos = (eventToken: string | undefined) => {
+  const [state, setState] = useState<PhotosState>({ token: "", photos: [], error: "" });
   const [latestPhoto, setLatestPhoto] = useState<Photo | null>(null);
   const heroTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!eventId) {
-      setLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    setLoading(true);
-
-    getPhotosByEventId(eventId)
-      .then((data) => {
-        if (!cancelled) setPhotos(data);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Error al cargar fotos");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [eventId]);
 
   const showHero = useCallback((photo: Photo) => {
     setLatestPhoto(photo);
@@ -43,15 +25,60 @@ export const usePhotos = (eventId: string | undefined) => {
     heroTimer.current = setTimeout(() => setLatestPhoto(null), 4500);
   }, []);
 
-  const addPhoto = useCallback(
-    async (params: UploadPhotoParams) => {
-      const photo = await uploadPhoto(params);
-      setPhotos((prev) => [photo, ...prev].slice(0, 120));
-      showHero(photo);
-      return photo;
-    },
-    [showHero],
-  );
+  useEffect(() => {
+    if (!eventToken) return;
+
+    let cancelled = false;
+    let hasOpened = false;
+
+    const refreshFeed = async () => {
+      try {
+        const photos = await getPhotosByEventToken(eventToken);
+        if (!cancelled) {
+          setState({ token: eventToken, photos: photos.slice(0, MAX_PHOTOS), error: "" });
+        }
+      } catch (refreshError) {
+        if (!cancelled) {
+          setState({
+            token: eventToken,
+            photos: [],
+            error: refreshError instanceof Error ? refreshError.message : "Error al cargar fotos",
+          });
+        }
+      }
+    };
+
+    void refreshFeed();
+
+    const eventSource = new EventSource(getEventStreamUrl(eventToken));
+    eventSource.onopen = () => {
+      if (hasOpened) void refreshFeed();
+      hasOpened = true;
+    };
+    eventSource.addEventListener("new-photo", (event) => {
+      try {
+        const photo = parsePhotoEvent(event.data);
+        setState((current) => ({
+          token: eventToken,
+          error: "",
+          photos: [
+            photo,
+            ...(current.token === eventToken ? current.photos : []).filter(
+              (candidate) => candidate.id !== photo.id,
+            ),
+          ].slice(0, MAX_PHOTOS),
+        }));
+        showHero(photo);
+      } catch {
+        // Ignore malformed events and keep the stream alive.
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      eventSource.close();
+    };
+  }, [eventToken, showHero]);
 
   useEffect(() => {
     return () => {
@@ -59,5 +86,12 @@ export const usePhotos = (eventId: string | undefined) => {
     };
   }, []);
 
-  return { photos, loading, error, latestPhoto, addPhoto, showHero, setPhotos };
-}
+  if (!eventToken) return { photos: [], loading: false, error: "", latestPhoto: null };
+  const isCurrentToken = state.token === eventToken;
+  return {
+    photos: isCurrentToken ? state.photos : [],
+    loading: !isCurrentToken,
+    error: isCurrentToken ? state.error : "",
+    latestPhoto,
+  };
+};

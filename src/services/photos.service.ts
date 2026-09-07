@@ -1,42 +1,120 @@
-import type { Photo, UploadPhotoParams } from "@/types";
+import {
+  bodasApi,
+  bodasApiBaseUrl,
+  getApiErrorMessage,
+  unwrapApiResponse,
+} from "@/lib/axios";
+import type {
+  ApiResponse,
+  Photo,
+  PhotoConfirmation,
+  UploadPhotoParams,
+} from "@/types";
 
-const PLACEHOLDER_PHOTOS: Photo[] = Array.from({ length: 20 }, (_, i) => ({
-  id: `placeholder-${i}`,
-  public_url: `https://picsum.photos/seed/wedding${i}/600/800`,
-  uploader_name: [
-    "Ana", "Carlos", "María", "Pedro", "Lucía",
-    "Sofía", "Diego", "Camila", "Javier", "Valentina",
-    "Mateo", "Isabella", "Andrés", "Emma", "Nicolás",
-    "Laura", "Gabriel", "Daniela", "Tomás", "Paula",
-  ][i],
-  message: [
-    "¡Felicidades!", "Que viva el amor 💍", "Inolvidable",
-    "Para siempre", "Brindis 🥂", "Qué momento",
-    "Los amo", "Bailando toda la noche", "Recuerdo eterno",
-    "", "¡Vivan los novios!", "El mejor día",
-    "Hermosa boda", "Un sueño hecho realidad", "Amor eterno",
-    "Gracias por invitarnos", "¡Salud!", "Noche mágica",
-    "Los queremos mucho", "Felicidad siempre",
-  ][i],
-  created_at: new Date(Date.now() - i * 60_000).toISOString(),
-}));
-
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-export async function getPhotosByEventId(eventId: string): Promise<Photo[]> {
-  await delay(800);
-  void eventId;
-  return [...PLACEHOLDER_PHOTOS];
+interface PresignedUpload {
+  uploadUrl: string;
+  s3Key: string;
 }
 
-export async function uploadPhoto(params: UploadPhotoParams): Promise<Photo> {
-  await delay(1500);
-  const photo: Photo = {
-    id: crypto.randomUUID(),
-    public_url: URL.createObjectURL(params.file),
-    uploader_name: params.uploader_name || null,
-    message: params.message || null,
-    created_at: new Date().toISOString(),
+interface PhotoFeedItem {
+  photoId: string;
+  imageUrl: string;
+  uploadedAt: string | null;
+}
+
+export const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const MAX_PHOTO_SIZE_BYTES = 25 * 1024 * 1024;
+
+export async function getPhotosByEventToken(eventToken: string): Promise<Photo[]> {
+  try {
+    const response = await bodasApi.get<ApiResponse<PhotoFeedItem[]>>(
+      `/v1/events/${encodeURIComponent(eventToken)}/feed`,
+    );
+    return unwrapApiResponse(response).map(toPhoto);
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, "No se pudieron cargar las fotos"), { cause: error });
+  }
+}
+
+export function parsePhotoEvent(data: string): Photo {
+  const item = JSON.parse(data) as Partial<PhotoFeedItem>;
+  if (!item.photoId || !item.imageUrl) {
+    throw new Error("Invalid photo event");
+  }
+  return toPhoto({
+    photoId: item.photoId,
+    imageUrl: item.imageUrl,
+    uploadedAt: item.uploadedAt ?? null,
+  });
+}
+
+function toPhoto(item: PhotoFeedItem): Photo {
+  return {
+    id: item.photoId,
+    imageUrl: item.imageUrl,
+    uploadedAt: item.uploadedAt,
   };
-  return photo;
+}
+
+export function getEventStreamUrl(eventToken: string): string {
+  return `${bodasApiBaseUrl}/v1/events/${encodeURIComponent(eventToken)}/stream`;
+}
+
+export function validatePhoto(file: File): string | null {
+  if (!ALLOWED_PHOTO_TYPES.includes(file.type as (typeof ALLOWED_PHOTO_TYPES)[number])) {
+    return "Elige una imagen JPEG, PNG o WebP";
+  }
+  if (file.size <= 0) {
+    return "La foto está vacía";
+  }
+  if (file.size > MAX_PHOTO_SIZE_BYTES) {
+    return "La foto no puede superar 25 MiB";
+  }
+  return null;
+}
+
+export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfirmation> {
+  let upload: PresignedUpload;
+  try {
+    const response = await bodasApi.post<ApiResponse<PresignedUpload>>(
+      "/v1/photos/presigned-url",
+      {
+        eventToken: params.eventToken,
+        guestId: params.guestId,
+        fileName: params.file.name,
+        contentType: params.file.type,
+      },
+    );
+    upload = unwrapApiResponse(response);
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, "No se pudo preparar la subida"), { cause: error });
+  }
+
+  let uploadResponse: Response;
+  try {
+    uploadResponse = await fetch(upload.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": params.file.type },
+      body: params.file,
+    });
+  } catch (error) {
+    throw new Error("No se pudo enviar la foto a S3", { cause: error });
+  }
+  if (!uploadResponse.ok) {
+    throw new Error("S3 rechazó la subida de la foto");
+  }
+
+  try {
+    const response = await bodasApi.post<ApiResponse<PhotoConfirmation>>(
+      "/v1/photos/confirm",
+      {
+        eventToken: params.eventToken,
+        guestId: params.guestId,
+        s3Key: upload.s3Key,
+      },
+    );
+    return unwrapApiResponse(response);
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, "La foto subió, pero no se pudo confirmar"), { cause: error });
+  }
 }

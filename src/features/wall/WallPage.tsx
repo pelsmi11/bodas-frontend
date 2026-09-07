@@ -11,9 +11,11 @@ const WallPage = () => {
   const [searchParams] = useSearchParams();
   const isDemo = searchParams.get("demo") === "1";
 
-  const { event: realEvent } = useEvent(isDemo ? "" : (eventToken ?? ""));
-  const { photos: realPhotos, loading, latestPhoto: realLatest } = usePhotos(
-    isDemo ? undefined : realEvent?.id,
+  const { event: realEvent, loading: eventLoading, error: eventError } = useEvent(
+    isDemo ? "" : (eventToken ?? ""),
+  );
+  const { photos: realPhotos, loading: photosLoading, error: photosError, latestPhoto: realLatest } = usePhotos(
+    isDemo ? undefined : eventToken,
   );
   const { demoEvent, demoPhotos, demoLatest } = useDemoMode(isDemo);
 
@@ -24,7 +26,7 @@ const WallPage = () => {
   const uploadUrl = `${window.location.origin}/event/${eventToken}/upload`;
   const columns = useMemo(() => buildColumns(photos), [photos]);
 
-  if (!isDemo && loading) {
+  if (!isDemo && (eventLoading || photosLoading)) {
     return (
       <main className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">Cargando muro…</p>
@@ -35,7 +37,15 @@ const WallPage = () => {
   if (!event) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-muted-foreground">Evento no encontrado</p>
+        <p className="text-muted-foreground">{eventError || "Evento no encontrado"}</p>
+      </main>
+    );
+  }
+
+  if (!isDemo && photosError) {
+    return (
+      <main className="min-h-screen flex items-center justify-center">
+        <p className="text-destructive">{photosError}</p>
       </main>
     );
   }

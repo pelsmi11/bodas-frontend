@@ -1,31 +1,32 @@
 import { useEffect, useState } from "react";
 import type { Event } from "@/types";
-import { getEventByeventToken } from "@/services/events.service";
+import { getEventByEventToken } from "@/services/events.service";
+
+interface EventState {
+  token: string;
+  event: Event | null;
+  error: string;
+}
 
 export const useEvent = (eventToken: string) => {
-  const [event, setEvent] = useState<Event | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>("");
+  const [state, setState] = useState<EventState>({ token: "", event: null, error: "" });
 
   useEffect(() => {
-    if (!eventToken) {
-      setLoading(false);
-      return;
-    }
+    if (!eventToken) return;
 
     let cancelled = false;
-    setLoading(true);
-    setError("");
-
-    getEventByeventToken(eventToken)
-      .then((data) => {
-        if (!cancelled) setEvent(data);
+    getEventByEventToken(eventToken)
+      .then((event) => {
+        if (!cancelled) setState({ token: eventToken, event, error: "" });
       })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Error al cargar evento");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setState({
+            token: eventToken,
+            event: null,
+            error: error instanceof Error ? error.message : "Error al cargar evento",
+          });
+        }
       });
 
     return () => {
@@ -33,5 +34,11 @@ export const useEvent = (eventToken: string) => {
     };
   }, [eventToken]);
 
-  return { event, loading, error };
-}
+  if (!eventToken) return { event: null, loading: false, error: "" };
+  const isCurrentToken = state.token === eventToken;
+  return {
+    event: isCurrentToken ? state.event : null,
+    loading: !isCurrentToken,
+    error: isCurrentToken ? state.error : "",
+  };
+};

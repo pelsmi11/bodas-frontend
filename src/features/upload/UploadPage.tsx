@@ -7,7 +7,7 @@ import { useUploadForm } from "./hooks";
 const UploadPage = () => {
   const { eventToken } = useParams<{ eventToken: string }>();
   const { event, loading: eventLoading } = useEvent(eventToken ?? "");
-  const form = useUploadForm(event?.id);
+  const form = useUploadForm(eventToken);
 
   if (eventLoading) {
     return (
@@ -37,9 +37,9 @@ const UploadPage = () => {
 
       <header className="text-center mb-8 animate-float-in">
         <p className="uppercase text-xs tracking-[0.3em] text-muted-foreground">Bienvenido a</p>
-        <h1 className="font-display text-4xl mt-2 text-primary italic">{event.title}</h1>
-        {event.subtitle && (
-          <p className="text-muted-foreground mt-1 text-sm">{event.subtitle}</p>
+        <h1 className="font-display text-4xl mt-2 text-primary italic">{event.name}</h1>
+        {event.description && (
+          <p className="text-muted-foreground mt-1 text-sm">{event.description}</p>
         )}
       </header>
 
@@ -50,20 +50,17 @@ const UploadPage = () => {
           onPick={form.onPick}
         />
         <UploadForm
-          name={form.name}
-          message={form.message}
           uploading={form.uploading}
           done={form.done}
           error={form.error}
           hasFile={!!form.file}
-          onNameChange={form.setName}
-          onMessageChange={form.setMessage}
+          sessionReady={form.isSessionReady}
           onSubmit={form.submit}
         />
       </div>
 
       <p className="mt-8 text-center text-xs text-muted-foreground">
-        Tu foto aparecerá en la pantalla del salón en segundos
+        Tu foto aparecerá en la pantalla del salón después de ser aprobada
       </p>
     </main>
   );

@@ -10,10 +10,10 @@ export const WallHeader = ({ event, photoCount, uploadUrl }: WallHeaderProps) =>
           En vivo
         </p>
         <h1 className="font-display text-xl sm:text-3xl lg:text-4xl text-primary italic leading-tight truncate">
-          {event.title}
+          {event.name}
         </h1>
-        {event.subtitle && (
-          <p className="hidden sm:block text-xs text-muted-foreground">{event.subtitle}</p>
+        {event.description && (
+          <p className="hidden sm:block text-xs text-muted-foreground">{event.description}</p>
         )}
       </div>
 

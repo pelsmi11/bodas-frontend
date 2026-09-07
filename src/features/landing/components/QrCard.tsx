@@ -11,10 +11,10 @@ export const QrCard = ({ event, uploadUrl }: QrCardProps) => {
         <div className="relative bg-card rounded-3xl p-8 shadow-petal border border-border">
           <div className="text-center">
             <p className="font-display italic text-2xl text-primary">
-              {event?.title ?? "Tu evento"}
+              {event?.name ?? "Tu evento"}
             </p>
-            {event?.subtitle && (
-              <p className="text-sm text-muted-foreground mt-1">{event.subtitle}</p>
+            {event?.description && (
+              <p className="text-sm text-muted-foreground mt-1">{event.description}</p>
             )}
           </div>
 
