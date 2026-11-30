@@ -1,26 +1,30 @@
-import { cn } from "@/lib/utils";
+import { useRef } from "react";
 import { MarqueeColumn } from "./MarqueeColumn";
+import { useWallMotion } from "../hooks/useWallMotion";
 import type { MarqueeGridProps } from "../interfaces";
 
+/** Base auto-scroll speed in px/s for the first column; each next column is a little faster. */
+const BASE_SPEED = 24;
+const SPEED_STEP = 4;
+
 export const MarqueeGrid = ({ columns }: MarqueeGridProps) => {
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const { registerTrack } = useWallMotion(surfaceRef);
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 p-2 sm:p-3 h-screen">
+    <div
+      ref={surfaceRef}
+      className="grid gap-2 sm:gap-3 p-2 sm:p-3 h-dvh touch-none select-none"
+      style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
+    >
       {columns.map((col, ci) => (
-        <div
+        <MarqueeColumn
           key={ci}
-          className={cn(
-            "relative overflow-hidden rounded-2xl sm:rounded-3xl",
-            ci >= 1 && "hidden sm:block",
-            ci >= 2 && "sm:hidden md:block",
-            ci === 3 && "md:hidden lg:block",
-          )}
-        >
-          <MarqueeColumn
-            photos={col}
-            direction={ci % 2 === 0 ? "up" : "down"}
-            speed={60 + ci * 8}
-          />
-        </div>
+          photos={col}
+          direction={ci % 2 === 0 ? "up" : "down"}
+          speed={BASE_SPEED + ci * SPEED_STEP}
+          registerTrack={registerTrack}
+        />
       ))}
     </div>
   );

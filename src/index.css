@@ -121,15 +121,6 @@
 }
 .animate-shimmer { animation: shimmer 2.5s ease-in-out infinite; }
 
-@keyframes marquee-up {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-50%); }
-}
-@keyframes marquee-down {
-  0% { transform: translateY(-50%); }
-  100% { transform: translateY(0); }
-}
-
 @keyframes hero-in {
   0% { opacity: 0; }
   10% { opacity: 1; }

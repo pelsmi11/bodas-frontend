@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useEvent } from "@/hooks/useEvent";
 import { usePhotos } from "@/hooks/usePhotos";
 import { WallHeader, MarqueeGrid, HeroReveal, EmptyWall } from "./components";
-import { useDemoMode } from "./hooks";
+import { useColumnCount, useDemoMode } from "./hooks";
 import { buildColumns } from "./utils/functions";
 
 const WallPage = () => {
@@ -24,7 +24,8 @@ const WallPage = () => {
   const hero = isDemo ? demoLatest : realLatest;
 
   const uploadUrl = `${window.location.origin}/event/${eventToken}/upload`;
-  const columns = useMemo(() => buildColumns(photos), [photos]);
+  const columnCount = useColumnCount();
+  const columns = useMemo(() => buildColumns(photos, columnCount), [photos, columnCount]);
 
   if (!isDemo && (eventLoading || photosLoading)) {
     return (

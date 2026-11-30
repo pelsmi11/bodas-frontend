@@ -1,4 +1,5 @@
 import type { Event, Photo } from "@/types";
+import type { WallTrack } from "../hooks/useWallMotion";
 
 export interface WallHeaderProps {
   event: Event;
@@ -13,12 +14,15 @@ export interface MarqueeGridProps {
 export interface MarqueeColumnProps {
   photos: Photo[];
   direction: "up" | "down";
+  /** Auto-scroll speed in px/s. */
   speed: number;
+  registerTrack: (track: WallTrack) => () => void;
 }
 
 export interface PhotoCardProps {
   photo: Photo;
-  duplicateIndex: number;
+  /** Hidden loop copy: empty alt so screen readers skip it. */
+  decorative?: boolean;
 }
 
 export interface HeroRevealProps {

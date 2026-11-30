@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { randomUuid } from '@/lib/uuid'
 
 type ISessionStore = {
   guestUuid: string
@@ -15,7 +16,7 @@ export const useSessionStore = create<ISessionStore>()(
       initializeGuestUuid: () => {
         const current = get().guestUuid
         if (!current) {
-          set({ guestUuid: crypto.randomUUID(), isInitialized: true })
+          set({ guestUuid: randomUuid(), isInitialized: true })
         } else {
           set({ isInitialized: true })
         }

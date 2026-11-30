@@ -18,6 +18,10 @@ export const HeroReveal = ({ hero }: HeroRevealProps) => {
           <img
             src={hero.imageUrl}
             alt="Nueva foto compartida por un invitado"
+            fetchPriority="high"
+            decoding="async"
+            width={hero.width}
+            height={hero.height}
             className="w-full max-h-[55vh] sm:max-h-[65vh] lg:max-h-[70vh] object-cover"
           />
         </figure>
