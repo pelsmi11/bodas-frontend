@@ -20,6 +20,8 @@ interface PhotoFeedItem {
   photoId: string;
   imageUrl: string;
   uploadedAt: string | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 export const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -45,14 +47,18 @@ export function parsePhotoEvent(data: string): Photo {
     photoId: item.photoId,
     imageUrl: item.imageUrl,
     uploadedAt: item.uploadedAt ?? null,
+    width: item.width,
+    height: item.height,
   });
 }
 
 function toPhoto(item: PhotoFeedItem): Photo {
+  const hasSize = typeof item.width === "number" && typeof item.height === "number" && item.width > 0 && item.height > 0;
   return {
     id: item.photoId,
     imageUrl: item.imageUrl,
     uploadedAt: item.uploadedAt,
+    ...(hasSize ? { width: item.width as number, height: item.height as number } : {}),
   };
 }
 

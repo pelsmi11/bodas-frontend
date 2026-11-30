@@ -9,6 +9,9 @@ export interface Photo {
   id: string;
   imageUrl: string;
   uploadedAt: string | null;
+  /** Pixel size of `imageUrl` when the API knows it (thumbnails); reserves layout before load. */
+  width?: number;
+  height?: number;
 }
 
 export interface UploadPhotoParams {
