@@ -80,6 +80,20 @@ describe("usePhotos", () => {
     expect(stream.closed).toBe(true);
   });
 
+  it("drops a removed photo from the wall and the reveal", async () => {
+    getPhotosByEventToken.mockResolvedValue([photo("one")]);
+    const { result } = renderHook(() => usePhotos("event"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const stream = MockEventSource.instances[0];
+
+    act(() => stream.emit("new-photo", '{"photoId":"two","imageUrl":"https://signed/two","uploadedAt":null}'));
+    expect(result.current.latestPhoto?.id).toBe("two");
+    act(() => stream.emit("photo-removed", '{"photoId":"two"}'));
+
+    expect(result.current.photos.map((item) => item.id)).toEqual(["one"]);
+    expect(result.current.latestPhoto).toBeNull();
+  });
+
   it("refreshes the snapshot after EventSource reconnects", async () => {
     getPhotosByEventToken
       .mockResolvedValueOnce([photo("one")])

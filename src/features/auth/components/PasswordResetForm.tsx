@@ -1,55 +1,31 @@
-import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { confirmPasswordReset, requestPasswordReset } from "../lib/authClient";
-import { mapAuthError } from "../lib/errorMapping";
+import { usePasswordResetForm } from "../hooks";
+import type { PasswordResetFormProps } from "../interfaces";
 
 /**
  * Password recovery: request code + set new password, via Amplify v6
  * resetPassword / confirmResetPassword. Responses never deliberately reveal
  * whether an email is registered.
  */
-export function PasswordResetForm({ onDone }: { onDone?: () => void }) {
-  const [step, setStep] = useState<"request" | "confirm">("request");
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function handleRequest(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await requestPasswordReset(email);
-      setNotice("Si el correo existe, enviamos un código de recuperación.");
-      setStep("confirm");
-    } catch (cause) {
-      setError(mapAuthError(cause));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function handleConfirm(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await confirmPasswordReset(email, code, newPassword);
-      setNotice("Contraseña actualizada. Ya puedes iniciar sesión.");
-      onDone?.();
-    } catch (cause) {
-      setError(mapAuthError(cause));
-    } finally {
-      setPending(false);
-    }
-  }
+export const PasswordResetForm = ({ onDone }: PasswordResetFormProps) => {
+  const {
+    step,
+    email,
+    setEmail,
+    code,
+    setCode,
+    newPassword,
+    setNewPassword,
+    error,
+    notice,
+    pending,
+    handleRequest,
+    handleConfirm,
+  } = usePasswordResetForm(onDone);
 
   if (step === "confirm") {
     return (
@@ -85,4 +61,4 @@ export function PasswordResetForm({ onDone }: { onDone?: () => void }) {
       </Button>
     </form>
   );
-}
+};

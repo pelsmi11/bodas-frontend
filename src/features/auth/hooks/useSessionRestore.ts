@@ -1,9 +1,8 @@
 import { useEffect, useRef } from "react";
-
-import { getAccessToken } from "./authClient";
-import { bootstrapSession } from "./sessionApi";
-import { useAuthSessionActions, useAuthSessionState } from "./useAuthSession";
 import { useSessionStore } from "@/features/session/lib/store/useSessionStore";
+import { getAccessToken } from "../lib/authClient";
+import { bootstrapSession } from "../lib/sessionApi";
+import { useAuthSessionActions } from "./useAuthSession";
 
 /**
  * T048 — session restoration on app load: the SAME idempotent bootstrap used
@@ -11,34 +10,30 @@ import { useSessionStore } from "@/features/session/lib/store/useSessionStore";
  * context. Tokens stay with Amplify (never in Zustand); guestUuid stays
  * exclusively in useSessionStore.
  *
+ * It never navigates: people stay on the page they opened (AuthPage redirects
+ * whoever is already signed in).
+ *
  * Failure handling: renewal failure / network error clears ONLY the
  * authenticated context and preserves guestUuid.
  */
-export function SessionRestorer({ navigateTo }: { navigateTo?: (target: string) => void }) {
-  const { status } = useAuthSessionState();
+export const useSessionRestore = () => {
   const actions = useAuthSessionActions();
   const attempted = useRef(false);
 
   useEffect(() => {
-    if (attempted.current || status !== "anonymous") return;
+    if (attempted.current) return;
     attempted.current = true;
     void (async () => {
       try {
         // 1) ask Amplify whether a session already exists
         const token = await getAccessToken();
-        if (!token) return; // no existing session → stay anonymous (guestUuid kept)
+        if (!token) return actions.reset(); // no existing session → anonymous (guestUuid kept)
         // 2) same idempotent bootstrap used after login
-        const session = await bootstrapSession(useSessionStore.getState().guestUuid);
-        actions.applySession(session);
-        // 3) redirect per FR-004 when a destination is derivable
-        if (session.role === "ADMIN") navigateTo?.("/admin");
-        else if (session.events.length === 1) navigateTo?.(`/event/${session.events[0].eventToken}`);
+        actions.applySession(await bootstrapSession(useSessionStore.getState().guestUuid));
       } catch {
         // renewal failure / network error → anonymous view-state only
         actions.reset();
       }
     })();
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps -- one-shot restoration
-
-  return null;
-}
+  }, [actions]);
+};

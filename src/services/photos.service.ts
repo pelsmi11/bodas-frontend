@@ -4,6 +4,7 @@ import {
   getApiErrorMessage,
   unwrapApiResponse,
 } from "@/lib/axios";
+import { toModeratablePhoto } from "@/lib/photo";
 import type {
   ApiResponse,
   Photo,
@@ -80,6 +81,8 @@ export function validatePhoto(file: File): string | null {
 }
 
 export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfirmation> {
+  const file = await toModeratablePhoto(params.file);
+
   let upload: PresignedUpload;
   try {
     const response = await bodasApi.post<ApiResponse<PresignedUpload>>(
@@ -87,8 +90,8 @@ export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfi
       {
         eventToken: params.eventToken,
         guestId: params.guestId,
-        fileName: params.file.name,
-        contentType: params.file.type,
+        fileName: file.name,
+        contentType: file.type,
       },
     );
     upload = unwrapApiResponse(response);
@@ -100,8 +103,8 @@ export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfi
   try {
     uploadResponse = await fetch(upload.uploadUrl, {
       method: "PUT",
-      headers: { "Content-Type": params.file.type },
-      body: params.file,
+      headers: { "Content-Type": file.type },
+      body: file,
     });
   } catch (error) {
     throw new Error("No se pudo enviar la foto a S3", { cause: error });

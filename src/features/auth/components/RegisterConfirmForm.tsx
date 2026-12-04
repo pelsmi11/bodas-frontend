@@ -1,79 +1,33 @@
-import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { signUpGuest, confirmEmail, resendCode } from "../lib/authClient";
-import { mapAuthError } from "../lib/errorMapping";
+import { useRegisterConfirmForm } from "../hooks";
 
 /**
  * Guest registration (always creates a GUEST — FR-002), email confirmation by
  * code, and resend with FR-018a safeguards: no simultaneous submissions and a
  * visible retry countdown (throttling respected, no new anti-abuse services).
  */
-export function RegisterConfirmForm() {
-  const [step, setStep] = useState<"register" | "confirm">("register");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [resendPending, setResendPending] = useState(false);
-  const [retryIn, setRetryIn] = useState(0);
-
-  async function handleRegister(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await signUpGuest(email, password);
-      setStep("confirm");
-      startRetryCountdown(30);
-    } catch (cause) {
-      setError(mapAuthError(cause));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function handleConfirm(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await confirmEmail(email, code);
-      setNotice("Correo confirmado. Ya puedes iniciar sesión.");
-    } catch (cause) {
-      setError(mapAuthError(cause));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  function handleResend() {
-    if (resendPending || retryIn > 0) return;
-    setResendPending(true);
-    setError(null);
-    resendCode(email)
-      .then(() => startRetryCountdown(30))
-      .catch((cause) => setError(mapAuthError(cause)))
-      .finally(() => setResendPending(false));
-  }
-
-  function startRetryCountdown(seconds: number) {
-    setRetryIn(seconds);
-    const timer = window.setInterval(() => {
-      setRetryIn((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return current - 1;
-      });
-    }, 1000);
-  }
+export const RegisterConfirmForm = () => {
+  const {
+    step,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    code,
+    setCode,
+    error,
+    notice,
+    pending,
+    resendPending,
+    retryIn,
+    handleRegister,
+    handleConfirm,
+    handleResend,
+  } = useRegisterConfirmForm();
 
   if (step === "confirm") {
     return (
@@ -118,4 +72,4 @@ export function RegisterConfirmForm() {
       </Button>
     </form>
   );
-}
+};

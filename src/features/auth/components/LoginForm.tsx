@@ -1,36 +1,18 @@
-import { useState } from "react";
 import { Heart, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { useAuthFlow } from "../lib/useAuthFlow";
-import { mapAuthError } from "../lib/errorMapping";
+import { useLoginForm } from "../hooks";
+import type { LoginFormProps } from "../interfaces";
 
 /**
  * Login screen at `/`. On success runs the idempotent bootstrap and redirects
  * by role/participation. Errors are neutral (may reveal duplicate accounts per
  * provider behavior — documented limitation, research.md §A).
  */
-export function LoginForm({ returnTo }: { returnTo?: string | null }) {
-  const { completeSignIn } = useAuthFlow();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      await completeSignIn(email, password, returnTo);
-    } catch (cause) {
-      setError(mapAuthError(cause));
-    } finally {
-      setPending(false);
-    }
-  }
+export const LoginForm = ({ returnTo }: LoginFormProps) => {
+  const { email, setEmail, password, setPassword, error, pending, handleSubmit } = useLoginForm(returnTo);
 
   return (
     <main className="min-h-screen bg-gradient-soft px-5 py-10">
@@ -90,4 +72,4 @@ export function LoginForm({ returnTo }: { returnTo?: string | null }) {
       </div>
     </main>
   );
-}
+};

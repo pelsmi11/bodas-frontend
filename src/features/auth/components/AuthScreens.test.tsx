@@ -21,7 +21,7 @@ const authMocks = vi.hoisted(() => ({
 
 vi.mock("../lib/authClient", () => authMocks);
 vi.mock("../lib/sessionApi", () => ({ bootstrapSession: authMocks.bootstrapSession }));
-vi.mock("../lib/useAuthFlow", () => ({
+vi.mock("../hooks/useAuthFlow", () => ({
   useAuthFlow: () => ({
     completeSignIn: async (email: string, password: string) => {
       await authMocks.signInWithPassword(email, password);
