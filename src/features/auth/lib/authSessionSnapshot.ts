@@ -1,4 +1,4 @@
-import type { AuthSessionState } from "./useAuthSession";
+import type { AuthSessionState } from "../interfaces";
 
 /**
  * Module-level snapshot of the authenticated session view-state, readable from

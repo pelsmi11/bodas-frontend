@@ -19,4 +19,26 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Components only render: state, effects and handlers live in the feature's hooks/.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx', 'src/components/ui/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{
+          name: 'react',
+          importNames: ['useState', 'useReducer', 'useEffect', 'useLayoutEffect', 'useCallback', 'useMemo'],
+          message: 'Move it to a custom hook in the feature\'s hooks/ folder.',
+        }],
+      }],
+    },
+  },
+  {
+    // These folders hold plain TypeScript; JSX belongs in components/ or a page.
+    files: ['src/**/{hooks,lib,utils,services,interfaces,types}/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: 'Program', message: 'Use .ts here; JSX goes in components/.' }],
+    },
+  },
 ])

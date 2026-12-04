@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { redirectTarget } from "../lib/useAuthFlow";
+import { redirectTarget } from "../utils/functions";
 import { cleanup } from "@testing-library/react";
 import { makeSession } from "./AuthScreens.test";
 

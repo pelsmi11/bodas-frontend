@@ -1,11 +1,8 @@
 import { useRef } from "react";
 import { MarqueeColumn } from "./MarqueeColumn";
-import { useWallMotion } from "../hooks/useWallMotion";
+import { useWallMotion } from "../hooks";
 import type { MarqueeGridProps } from "../interfaces";
-
-/** Base auto-scroll speed in px/s for the first column; each next column is a little faster. */
-const BASE_SPEED = 24;
-const SPEED_STEP = 4;
+import { BASE_SPEED, SPEED_STEP } from "../utils/constants";
 
 export const MarqueeGrid = ({ columns }: MarqueeGridProps) => {
   const surfaceRef = useRef<HTMLDivElement>(null);

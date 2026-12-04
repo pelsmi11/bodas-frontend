@@ -74,6 +74,19 @@ export const usePhotos = (eventToken: string | undefined) => {
       }
     });
 
+    eventSource.addEventListener("photo-removed", (event) => {
+      try {
+        const { photoId } = JSON.parse(event.data) as { photoId: string };
+        setState((current) => ({
+          ...current,
+          photos: current.photos.filter((candidate) => candidate.id !== photoId),
+        }));
+        setLatestPhoto((current) => (current?.id === photoId ? null : current));
+      } catch {
+        // Ignore malformed events and keep the stream alive.
+      }
+    });
+
     return () => {
       cancelled = true;
       eventSource.close();

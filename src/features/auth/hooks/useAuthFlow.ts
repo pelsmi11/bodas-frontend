@@ -1,18 +1,19 @@
 import { useNavigate } from "react-router-dom";
 
 import { useAuthSessionActions } from "./useAuthSession";
-import { bootstrapSession } from "./sessionApi";
-import { rotateGuestUuid } from "./guestRotation";
-import { signInWithPassword } from "./authClient";
+import { bootstrapSession } from "../lib/sessionApi";
+import { rotateGuestUuid } from "../lib/guestRotation";
+import { signInWithPassword } from "../lib/authClient";
 import { useSessionStore } from "@/features/session/lib/store/useSessionStore";
-import { authSessionSnapshot } from "./authSessionSnapshot";
+import { authSessionSnapshot } from "../lib/authSessionSnapshot";
+import { readOriginEventToken, redirectTarget } from "../utils/functions";
 
 /**
  * Orchestrates the full auth flow at `/`: signIn → idempotent bootstrap →
  * redirect by role/participation (contracts/auth-session-api.md).
  * Logout: keep guestUuid; rotate it ONLY when rotateGuestUuid=true (FR-010).
  */
-export function useAuthFlow() {
+export const useAuthFlow = () => {
   const actions = useAuthSessionActions();
   const navigate = useNavigate();
 
@@ -32,28 +33,11 @@ export function useAuthFlow() {
 
   async function endSession(): Promise<void> {
     const shouldRotate = authSessionSnapshot().rotateGuestUuid;
-    const { logout } = await import("./authClient");
+    const { logout } = await import("../lib/authClient");
     await logout();
     actions.reset();
     if (shouldRotate) rotateGuestUuid();
   }
 
   return { completeSignIn, endSession, restoreSession };
-}
-
-export function redirectTarget(
-  session: { role: string; events: { eventToken: string }[] },
-  returnTo?: string | null,
-  originEventToken?: string | null,
-): string {
-  if (session.role === "ADMIN") return returnTo?.startsWith("/admin") ? returnTo : "/admin";
-  if (originEventToken) return `/event/${originEventToken}`;
-  if (returnTo) return returnTo;
-  if (session.events.length === 1) return `/event/${session.events[0].eventToken}`;
-  if (session.events.length > 1) return "/auth/select";
-  return "/auth/code-entry";
-}
-
-function readOriginEventToken(): string | null {
-  return new URLSearchParams(window.location.search).get("eventToken");
-}
+};

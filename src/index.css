@@ -92,6 +92,11 @@
     min-height: 100vh;
   }
 
+  /* The page behind a modal dialog must not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     font-weight: 500;

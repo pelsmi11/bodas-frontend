@@ -1,33 +1,10 @@
-import { useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { useEvent } from "@/hooks/useEvent";
-import { usePhotos } from "@/hooks/usePhotos";
 import { WallHeader, MarqueeGrid, HeroReveal, EmptyWall } from "./components";
-import { useColumnCount, useDemoMode } from "./hooks";
-import { buildColumns } from "./utils/functions";
+import { useWallPage } from "./hooks";
 
 const WallPage = () => {
-  const { eventToken } = useParams<{ eventToken: string }>();
-  const [searchParams] = useSearchParams();
-  const isDemo = searchParams.get("demo") === "1";
+  const { event, photos, hero, uploadUrl, columns, loading, eventError, photosError } = useWallPage();
 
-  const { event: realEvent, loading: eventLoading, error: eventError } = useEvent(
-    isDemo ? "" : (eventToken ?? ""),
-  );
-  const { photos: realPhotos, loading: photosLoading, error: photosError, latestPhoto: realLatest } = usePhotos(
-    isDemo ? undefined : eventToken,
-  );
-  const { demoEvent, demoPhotos, demoLatest } = useDemoMode(isDemo);
-
-  const event = isDemo ? demoEvent : realEvent;
-  const photos = isDemo ? demoPhotos : realPhotos;
-  const hero = isDemo ? demoLatest : realLatest;
-
-  const uploadUrl = `${window.location.origin}/event/${eventToken}/upload`;
-  const columnCount = useColumnCount();
-  const columns = useMemo(() => buildColumns(photos, columnCount), [photos, columnCount]);
-
-  if (!isDemo && (eventLoading || photosLoading)) {
+  if (loading) {
     return (
       <main className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">Cargando muro…</p>
@@ -43,7 +20,7 @@ const WallPage = () => {
     );
   }
 
-  if (!isDemo && photosError) {
+  if (photosError) {
     return (
       <main className="min-h-screen flex items-center justify-center">
         <p className="text-destructive">{photosError}</p>

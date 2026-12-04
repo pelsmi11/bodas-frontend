@@ -8,3 +8,7 @@ export const DEMO_IMAGES = Array.from(
   { length: 18 },
   (_, i) => `https://picsum.photos/seed/wall${i}/600/800`,
 );
+
+/** Base auto-scroll speed in px/s for the first column; each next column is a little faster. */
+export const BASE_SPEED = 24;
+export const SPEED_STEP = 4;

@@ -2,20 +2,21 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 
-import { SessionRestorer } from "./sessionRestore";
-import type { SessionData } from "./sessionApi";
+import { SessionRestorer } from "./SessionRestorer";
+import type { SessionData } from "../lib/sessionApi";
 
 const mocks = vi.hoisted(() => ({
   getAccessToken: vi.fn(),
   bootstrapSession: vi.fn(),
 }));
 
-vi.mock("./authClient", () => ({ getAccessToken: mocks.getAccessToken }));
-vi.mock("./sessionApi", () => ({ bootstrapSession: mocks.bootstrapSession }));
+vi.mock("../lib/authClient", () => ({ getAccessToken: mocks.getAccessToken }));
+vi.mock("../lib/sessionApi", () => ({ bootstrapSession: mocks.bootstrapSession }));
 
 // guestUuid store helpers
 const { useSessionStore } = await import("@/features/session/lib/store/useSessionStore");
-const { AuthSessionProvider, useAuthSessionState } = await import("./useAuthSession");
+const { AuthSessionProvider } = await import("./AuthSessionProvider");
+const { useAuthSessionState } = await import("../hooks");
 
 function session(overrides: Partial<SessionData> = {}): SessionData {
   return {
