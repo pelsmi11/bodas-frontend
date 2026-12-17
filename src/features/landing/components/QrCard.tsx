@@ -23,6 +23,7 @@ export const QrCard = ({ event, uploadUrl }: QrCardProps) => {
               <QRCodeSVG
                 value={uploadUrl}
                 size={280}
+                className="h-auto w-full max-w-[280px]"
                 fgColor={QR_FG_COLOR}
                 bgColor="transparent"
                 level="M"

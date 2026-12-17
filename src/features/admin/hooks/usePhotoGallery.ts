@@ -37,5 +37,6 @@ export const usePhotoGallery = (photos: AdminPhoto[], sheet: ReturnType<typeof u
     onApprove: () => void decide(sheet.approve),
     onReject: () => void decide(sheet.reject),
     onRemove: () => void decide(sheet.remove),
+    onBlock: photo?.guestUuid ? () => void sheet.block(photo.guestUuid as string) : undefined,
   };
 };

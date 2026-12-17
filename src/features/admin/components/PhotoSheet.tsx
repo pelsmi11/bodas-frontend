@@ -1,18 +1,19 @@
 import { createPortal } from "react-dom";
-import { Check, Trash2, X } from "lucide-react";
+import { Check, ImageOff, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { usePhotoGallery, usePhotoSheet } from "../hooks";
+import { usePhotoGallery, usePhotoImages, usePhotoSheet } from "../hooks";
 import type { PhotoSheetProps } from "../interfaces";
 import { STATUS_LABEL } from "../utils/constants";
-import { listItem, photoAlt } from "../utils/functions";
+import { listItem, moderationNote, photoAlt } from "../utils/functions";
 import { AdminButton } from "./AdminButton";
 import { ConfirmButton } from "./ConfirmButton";
 import { PhotoViewer } from "./PhotoViewer";
 
 /** Contact sheet: tap a photo to enlarge it, mark with its circle, then decide for all of them at once. */
-export const PhotoSheet = ({ photos, onChanged }: PhotoSheetProps) => {
-  const sheet = usePhotoSheet(photos, onChanged);
+export const PhotoSheet = ({ eventId, photos, showStatus, onChanged }: PhotoSheetProps) => {
+  const sheet = usePhotoSheet(eventId, photos, onChanged);
+  const images = usePhotoImages(photos, onChanged);
   const { photo, open, ...viewer } = usePhotoGallery(photos, sheet);
 
   return (
@@ -26,6 +27,7 @@ export const PhotoSheet = ({ photos, onChanged }: PhotoSheetProps) => {
         <AnimatePresence mode="popLayout">
           {photos.map((photo, index) => {
             const isMarked = sheet.isMarked(photo.id);
+            const note = moderationNote(photo);
             return (
               <motion.li
                 key={photo.id}
@@ -41,15 +43,24 @@ export const PhotoSheet = ({ photos, onChanged }: PhotoSheetProps) => {
                 >
                   <button
                     type="button"
+                    aria-label={photoAlt(photo)}
                     onClick={() => open(photo.id)}
                     className="block size-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
-                    <img
-                      src={photo.thumbnailUrl}
-                      alt={photoAlt(photo)}
-                      loading="lazy"
-                      className="size-full object-cover"
-                    />
+                    {images.isBroken(photo.thumbnailUrl) ? (
+                      <span className="flex size-full flex-col items-center justify-center gap-1 text-muted-foreground">
+                        <ImageOff className="size-6" aria-hidden="true" />
+                        <span className="text-xs">Sin imagen</span>
+                      </span>
+                    ) : (
+                      <img
+                        src={photo.thumbnailUrl}
+                        alt=""
+                        loading="lazy"
+                        onError={() => images.onError(photo.thumbnailUrl)}
+                        className="size-full object-cover"
+                      />
+                    )}
                   </button>
                   <button
                     type="button"
@@ -80,16 +91,21 @@ export const PhotoSheet = ({ photos, onChanged }: PhotoSheetProps) => {
                     </span>
                   </button>
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">{STATUS_LABEL[photo.status]}</p>
-                {photo.moderationDetails?.reason && (
-                  <p className="text-xs text-muted-foreground">{photo.moderationDetails.reason}</p>
-                )}
+                {showStatus && <p className="mt-1.5 text-xs text-muted-foreground">{STATUS_LABEL[photo.status]}</p>}
+                {note && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{note}</p>}
               </motion.li>
             );
           })}
         </AnimatePresence>
       </ul>
-      {photo && <PhotoViewer photo={photo} {...viewer} />}
+      {photo && (
+        <PhotoViewer
+          photo={photo}
+          broken={images.isBroken(photo.imageUrl)}
+          onImageError={() => images.onError(photo.imageUrl)}
+          {...viewer}
+        />
+      )}
       {/* Portal: a transformed ancestor would capture the fixed bar. */}
       {createPortal(
         <AnimatePresence>
@@ -106,7 +122,7 @@ export const PhotoSheet = ({ photos, onChanged }: PhotoSheetProps) => {
                 <span className="w-full text-center text-sm sm:w-auto sm:pr-4">{sheet.count}</span>
                 <AdminButton
                   className="flex-1 sm:flex-none"
-                  disabled={sheet.busy}
+                  disabled={sheet.busy || !sheet.canApprove}
                   onClick={() => void sheet.approve()}
                 >
                   <Check aria-hidden="true" /> Aprobar
@@ -114,7 +130,7 @@ export const PhotoSheet = ({ photos, onChanged }: PhotoSheetProps) => {
                 <AdminButton
                   className="flex-1 sm:flex-none"
                   variant="secondary"
-                  disabled={sheet.busy}
+                  disabled={sheet.busy || !sheet.canReject}
                   onClick={() => void sheet.reject()}
                 >
                   <X aria-hidden="true" /> Rechazar

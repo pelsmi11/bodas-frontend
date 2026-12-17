@@ -9,15 +9,15 @@ export const EventSelector = ({ events }: EventSelectorProps) => {
   const navigate = useNavigate();
 
   return (
-    <section className="rounded-3xl border border-border bg-card p-6 shadow-soft" aria-label="Selecciona tu evento">
-      <h2 className="font-display text-2xl text-foreground">Tus eventos</h2>
+    <section className="rounded-3xl border border-border bg-card p-6 shadow-soft" aria-label="Elige tu boda">
+      <h2 className="font-display text-2xl text-foreground">Tus bodas</h2>
       <ul className="mt-4 flex flex-col gap-3">
         {events.map((event) => (
           <li key={event.eventToken}>
             <Button
               variant="outline"
               className="h-12 w-full justify-start rounded-full px-5 text-base"
-              onClick={() => navigate(`/event/${event.eventToken}`)}
+              onClick={() => navigate(`/event/${event.eventToken}/upload`)}
             >
               {event.name ?? event.eventToken}
             </Button>

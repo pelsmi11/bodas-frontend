@@ -6,9 +6,10 @@ export const redirectTarget = (
   originEventToken?: string | null,
 ): string => {
   if (session.role === "ADMIN") return returnTo?.startsWith("/admin") ? returnTo : "/admin";
-  if (originEventToken) return `/event/${originEventToken}`;
+  // Guests come to share photos: the event's upload page, never its presentation page.
+  if (originEventToken) return `/event/${originEventToken}/upload`;
   if (returnTo) return returnTo;
-  if (session.events.length === 1) return `/event/${session.events[0].eventToken}`;
+  if (session.events.length === 1) return `/event/${session.events[0].eventToken}/upload`;
   if (session.events.length > 1) return "/auth/select";
   return "/auth/code-entry";
 };

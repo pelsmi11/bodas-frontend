@@ -90,10 +90,18 @@ export const unwrapApiResponse = <T>(response: AxiosResponse<ApiResponse<T>>): T
   return response.data.data;
 };
 
-export const getApiErrorMessage = (error: unknown, fallback: string): string => {
-  if (error instanceof AxiosError) {
-    const apiError = error.response?.data as ApiError | undefined;
-    return apiError?.message || fallback;
-  }
-  return error instanceof Error ? error.message : fallback;
+/**
+ * Copy for guests: never the backend's own message, which is English and technical.
+ * `byStatus` holds the explanation a screen needs for a given status.
+ */
+export const getApiErrorMessage = (
+  error: unknown,
+  fallback: string,
+  byStatus: Record<number, string> = {},
+): string => {
+  if (isNetworkError(error)) return "Sin conexión. Verifica tu internet e intenta de nuevo.";
+  const status = error instanceof AxiosError ? error.response?.status : undefined;
+  if (status !== undefined && byStatus[status]) return byStatus[status];
+  if (status === 503) return "El servicio no está disponible ahora. Espera un momento e intenta de nuevo.";
+  return fallback;
 };

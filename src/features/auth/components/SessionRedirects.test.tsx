@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 const mocks = vi.hoisted(() => ({ getAccessToken: vi.fn(), bootstrapSession: vi.fn() }));
@@ -10,7 +10,7 @@ vi.mock("@/features/wall/WallPage", () => ({ default: () => <p>muro</p> }));
 vi.mock("@/features/upload/UploadPage", () => ({ default: () => <p>subir</p> }));
 vi.mock("@/features/admin/pages", () => {
   const Page = () => <p>panel</p>;
-  return { ActivityPage: Page, EventDetailPage: Page, EventsPage: Page, PendingPage: Page, TeamPage: Page };
+  return { ActivityPage: Page, EventDetailPage: Page, EventsPage: Page, TeamPage: Page };
 });
 
 import App from "@/App";
@@ -40,6 +40,9 @@ const open = (url: string, role: "ADMIN" | "GUEST" | null, eventTokens: string[]
 };
 
 describe("session restore on page load", () => {
+  // Compile the lazy admin chunk once up front, as a browser would have it cached;
+  // otherwise the first test pays its ~0.7 s cold compile inside a findBy* wait.
+  beforeAll(() => import("@/features/admin/AdminRoutes"));
   afterEach(cleanup);
 
   it("keeps an admin on the admin page, without showing the login", async () => {
@@ -63,6 +66,12 @@ describe("session restore on page load", () => {
     expect(path()).toBe(`/event/abc/${page}`);
   });
 
+  it("rewrites an event code typed any way to its canonical form", async () => {
+    open("/event/ABCDEFGHIJ/wall?tv=1", null)();
+    expect(await screen.findByText("muro")).toBeTruthy();
+    expect(path()).toBe("/event/abc-defg-hij/wall");
+  });
+
   it("keeps a guest on the event they opened", async () => {
     open("/event/abc/wall", "GUEST", ["other"])();
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -74,7 +83,7 @@ describe("session restore on page load", () => {
     expect(screen.queryByLabelText("Contraseña")).toBeNull();
     finish();
     expect(await screen.findByText("panel")).toBeTruthy();
-    expect(path()).toBe("/admin");
+    expect(path()).toBe("/admin/events");
   });
 
   it("sends anonymous visitors of the panel to the login", async () => {
@@ -85,7 +94,7 @@ describe("session restore on page load", () => {
 
   it("keeps guests out of the panel", async () => {
     open("/admin", "GUEST", ["abc"])();
-    await vi.waitFor(() => expect(path()).toBe("/event/abc"));
+    await vi.waitFor(() => expect(path()).toBe("/event/abc/upload"));
   });
 
   it("ignores return targets outside the app", () => {

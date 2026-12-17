@@ -15,17 +15,21 @@ export const TeamPage = () => {
         se le retire lo conserva hasta que caduque su sesión actual.
       </p>
       <Panel className="mb-6">
-        <form onSubmit={(event) => void grant(event)} className="flex flex-wrap gap-2">
+        <form onSubmit={(event) => void grant(event)} className="flex flex-wrap items-end gap-2">
+          <label htmlFor="grant-email" className="w-full text-sm font-medium">
+            Correo de una cuenta ya registrada
+          </label>
           <Input
+            id="grant-email"
             className="h-11 min-w-56 flex-1 rounded-full px-5"
             type="email"
             required
-            aria-label="Correo de una cuenta registrada"
-            placeholder="Correo de una cuenta registrada"
+            disabled={Boolean(error)}
+            placeholder="nombre@ejemplo.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
-          <AdminButton type="submit" disabled={busy}>
+          <AdminButton type="submit" disabled={busy || Boolean(error)}>
             Dar acceso
           </AdminButton>
         </form>

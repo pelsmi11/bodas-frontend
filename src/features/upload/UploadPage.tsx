@@ -1,12 +1,13 @@
 import { Link, useParams } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useEvent } from "@/hooks/useEvent";
+import { EventUnavailable } from "@/features/session";
 import { PhotoPicker, UploadForm } from "./components";
 import { useUploadForm } from "./hooks";
 
 const UploadPage = () => {
   const { eventToken } = useParams<{ eventToken: string }>();
-  const { event, loading: eventLoading } = useEvent(eventToken ?? "");
+  const { event, loading: eventLoading, error } = useEvent(eventToken ?? "");
   const form = useUploadForm(eventToken);
 
   if (eventLoading) {
@@ -17,16 +18,7 @@ const UploadPage = () => {
     );
   }
 
-  if (!event) {
-    return (
-      <main className="min-h-screen flex items-center justify-center px-6">
-        <div className="text-center">
-          <p className="text-muted-foreground mb-4">Evento no encontrado</p>
-          <Link to={`/event/${eventToken}`} className="text-primary underline">Volver al inicio</Link>
-        </div>
-      </main>
-    );
-  }
+  if (!event) return <EventUnavailable message={error || "No se pudo cargar la boda. Intenta de nuevo."} />;
 
   return (
     <main className="min-h-screen px-5 py-8 max-w-md mx-auto">

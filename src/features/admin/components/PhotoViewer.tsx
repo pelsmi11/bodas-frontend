@@ -1,10 +1,10 @@
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Trash2, X } from "lucide-react";
+import { Ban, Check, ChevronLeft, ChevronRight, ExternalLink, ImageOff, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import { Toaster } from "@/components/ui/sonner";
 import { usePhotoViewer } from "../hooks";
 import type { PhotoViewerProps } from "../interfaces";
 import { STATUS_LABEL } from "../utils/constants";
-import { formatDate, photoAlt } from "../utils/functions";
+import { formatDate, moderationNote, photoAlt, uploaderLabel } from "../utils/functions";
 import { AdminButton } from "./AdminButton";
 import { ConfirmButton } from "./ConfirmButton";
 
@@ -15,17 +15,21 @@ export const PhotoViewer = (props: PhotoViewerProps) => {
     total,
     marked,
     busy,
+    broken,
     hasPrevious,
     hasNext,
     onMark,
     onApprove,
     onReject,
     onRemove,
+    onBlock,
+    onImageError,
     onClose,
     onPrevious,
     onNext,
   } = props;
   const { dialogRef, onKeyDown, onBackdropClick, onCancel } = usePhotoViewer(props);
+  const note = moderationNote(photo);
 
   return (
     <dialog
@@ -37,31 +41,51 @@ export const PhotoViewer = (props: PhotoViewerProps) => {
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-4 px-4 py-2 text-sm">
-          <p>
-            {position} de {total}, {STATUS_LABEL[photo.status].toLowerCase()}
-            <span className="block text-muted-foreground">
-              {photo.userName ?? "Un invitado"}, {formatDate(photo.uploadedAt)}
-            </span>
-          </p>
+          <div className="min-w-0">
+            <p>
+              {position} de {total}, {STATUS_LABEL[photo.status].toLowerCase()}
+              <span className="block text-muted-foreground">
+                {uploaderLabel(photo) ?? "Un invitado"}, {formatDate(photo.uploadedAt)}
+              </span>
+            </p>
+            {/* Keyed: a pending question must never carry over to another photo. */}
+            {onBlock && (
+              <ConfirmButton
+                key={photo.id}
+                variant="ghost"
+                size="sm"
+                className="-ml-2 mt-1 h-9 px-2 text-muted-foreground"
+                disabled={busy}
+                question="¿Bloquear ese dispositivo?"
+                onConfirm={onBlock}
+              >
+                <Ban aria-hidden="true" /> Bloquear a quien la subió
+              </ConfirmButton>
+            )}
+          </div>
           <AdminButton variant="ghost" className="w-11 px-0" aria-label="Cerrar" onClick={onClose}>
             <X aria-hidden="true" />
           </AdminButton>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center px-4" onClick={onBackdropClick}>
-          <motion.img
-            key={photo.id}
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            src={photo.imageUrl}
-            alt={photoAlt(photo)}
-            className="max-h-full max-w-full rounded-xl object-contain shadow-petal"
-          />
+          {broken ? (
+            <p className="flex flex-col items-center gap-2 text-muted-foreground">
+              <ImageOff className="size-8" aria-hidden="true" />
+              No se pudo cargar la imagen.
+            </p>
+          ) : (
+            <motion.img
+              key={photo.id}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              src={photo.imageUrl}
+              alt={photoAlt(photo)}
+              onError={onImageError}
+              className="max-h-full max-w-full rounded-xl object-contain shadow-petal"
+            />
+          )}
         </div>
-        {photo.moderationDetails?.reason && (
-          <p className="px-4 pt-2 text-center text-sm text-muted-foreground">
-            {photo.moderationDetails.reason}
-          </p>
-        )}
+        {note && <p className="px-4 pt-2 text-center text-sm text-muted-foreground">{note}</p>}
         <div className="flex flex-wrap items-center justify-center gap-2 px-4 pt-3">
           <AdminButton
             variant="outline"

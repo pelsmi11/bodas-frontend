@@ -6,6 +6,8 @@ import { useAdminAction } from "./useAdminAction";
 
 export const useEventHeader = (event: AdminEvent, onChanged: () => void) => {
   const [editing, setEditing] = useState(false);
+  // Changing the code and deactivating reach every guest, so they ask in a dialog first.
+  const [confirming, setConfirming] = useState<"code" | "deactivate" | null>(null);
   const { busy, run } = useAdminAction();
   const uploadUrl = `${window.location.origin}/event/${event.token}/upload`;
 
@@ -19,11 +21,12 @@ export const useEventHeader = (event: AdminEvent, onChanged: () => void) => {
   };
   const activate = () => act(() => adminApi.setEventActive(event.id, true), "Boda activada");
   const deactivate = () => act(() => adminApi.setEventActive(event.id, false), "Boda desactivada");
-  const renewQr = () => act(() => adminApi.regenerateToken(event.id), "Código QR renovado");
-  const copyLink = () =>
-    navigator.clipboard.writeText(uploadUrl).then(
-      () => toast.success("Enlace copiado"),
-      () => toast.error(`No se pudo copiar. El enlace es ${uploadUrl}`),
+  const changeCode = () =>
+    act(() => adminApi.regenerateToken(event.id), "Código cambiado: reparte el QR y el enlace nuevos");
+  const copy = (text: string, what: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => toast.success(`${what} copiado`),
+      () => toast.error(`No se pudo copiar. El ${what.toLowerCase()} es ${text}`),
     );
 
   return {
@@ -34,8 +37,15 @@ export const useEventHeader = (event: AdminEvent, onChanged: () => void) => {
     stopEditing: () => setEditing(false),
     save,
     activate,
-    deactivate,
-    renewQr,
-    copyLink,
+    confirming,
+    askChangeCode: () => setConfirming("code"),
+    askDeactivate: () => setConfirming("deactivate"),
+    closeConfirm: () => setConfirming(null),
+    confirm: () => {
+      setConfirming(null);
+      void (confirming === "code" ? changeCode() : deactivate());
+    },
+    copyLink: () => copy(uploadUrl, "Enlace"),
+    copyCode: () => copy(event.token, "Código"),
   };
 };

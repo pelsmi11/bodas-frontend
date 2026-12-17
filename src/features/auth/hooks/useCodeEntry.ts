@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { normalizeEventCode } from "@/lib/eventCode";
 
 export const useCodeEntry = () => {
   const navigate = useNavigate();
@@ -7,9 +8,9 @@ export const useCodeEntry = () => {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const token = value.trim();
+    const token = normalizeEventCode(value);
     if (!token) return;
-    navigate(`/event/${encodeURIComponent(token)}`);
+    navigate(`/event/${encodeURIComponent(token)}/upload`);
   };
 
   return { value, setValue, handleSubmit };
