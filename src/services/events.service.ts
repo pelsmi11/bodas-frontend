@@ -1,4 +1,5 @@
 import { bodasApi, getApiErrorMessage, unwrapApiResponse } from "@/lib/axios";
+import { EVENT_NOT_FOUND } from "./guestErrors";
 import type { ApiResponse, Event } from "@/types";
 
 export async function getEventByEventToken(eventToken: string): Promise<Event> {
@@ -8,6 +9,6 @@ export async function getEventByEventToken(eventToken: string): Promise<Event> {
     );
     return unwrapApiResponse(response);
   } catch (error) {
-    throw new Error(getApiErrorMessage(error, "No se pudo cargar el evento"), { cause: error });
+    throw new Error(getApiErrorMessage(error, "No se pudo cargar la boda. Intenta de nuevo.", { 404: EVENT_NOT_FOUND }), { cause: error });
   }
 }

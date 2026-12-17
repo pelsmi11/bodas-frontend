@@ -38,7 +38,12 @@ export const EventPhotos = ({ eventId }: EventSectionProps) => {
       )}
       {photos.data && photos.data.content.length > 0 && (
         <>
-          <PhotoSheet photos={photos.data.content} onChanged={photos.reload} />
+          <PhotoSheet
+            eventId={eventId}
+            photos={photos.data.content}
+            showStatus={photos.status === ""}
+            onChanged={photos.reload}
+          />
           <Pager page={photos.data} onPage={photos.setPage} />
         </>
       )}

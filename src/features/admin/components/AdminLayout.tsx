@@ -22,13 +22,12 @@ export const AdminLayout = () => {
           <motion.nav
             layoutRoot
             aria-label="Administración"
-            className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:static md:flex md:flex-1 md:flex-col md:gap-1 md:border-0 md:pb-0"
+            className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:static md:flex md:flex-1 md:flex-col md:gap-1 md:border-0 md:pb-0"
           >
-            {ADMIN_SECTIONS.map(({ to, label, icon: Icon, end }) => (
+            {ADMIN_SECTIONS.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
-                end={end}
                 className={({ isActive }) =>
                   cn(
                     "relative isolate flex min-h-14 flex-col items-center justify-center gap-1 text-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-full md:px-4 md:text-sm",

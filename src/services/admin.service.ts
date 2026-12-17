@@ -22,7 +22,6 @@ const post = async <T>(path: string, body?: object) =>
 export const PHOTOS_PER_PAGE = 24;
 
 export const adminApi = {
-  pendingPhotos: (page: number) => get<Page<AdminPhoto>>("/photos/pending", { page, size: PHOTOS_PER_PAGE }),
   moderate: (photoIds: string[], action: "APPROVE" | "REJECT") =>
     post<AdminPhoto[]>("/photos/moderate", { photoIds, action }),
   deletePhotos: async (ids: string[]) => {
@@ -30,6 +29,8 @@ export const adminApi = {
   },
   events: (search: string, page: number) =>
     get<Page<AdminEvent>>("/events", { page, search: search || undefined }),
+  // shortcut: one page of 200 for filter menus; page through it if the team ever has more weddings.
+  eventOptions: () => get<Page<AdminEvent>>("/events", { size: 200 }),
   event: (id: number) => get<AdminEvent>(`/events/${id}`),
   createEvent: (input: EventInput) => post<AdminEvent>("/events", input),
   updateEvent: async (id: number, input: EventInput) => {
@@ -58,5 +59,6 @@ export const adminApi = {
   revoke: async (sub: string) => {
     await bodasApi.delete(`${base}/members/${encodeURIComponent(sub)}`);
   },
-  audit: (page: number) => get<Page<AuditEntry>>("/audit", { page }),
+  audit: (page: number, eventId: number | null, adminSub: string | null) =>
+    get<Page<AuditEntry>>("/audit", { page, eventId: eventId ?? undefined, adminSub: adminSub ?? undefined }),
 };

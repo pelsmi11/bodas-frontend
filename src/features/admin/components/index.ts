@@ -1,6 +1,7 @@
 export { AdminButton } from "./AdminButton";
 export { AdminLayout } from "./AdminLayout";
 export { ConfirmButton } from "./ConfirmButton";
+export { ConfirmDialog } from "./ConfirmDialog";
 export { EmptyState } from "./EmptyState";
 export { EventDate } from "./EventDate";
 export { EventForm } from "./EventForm";

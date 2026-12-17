@@ -5,6 +5,7 @@ import {
   unwrapApiResponse,
 } from "@/lib/axios";
 import { toModeratablePhoto } from "@/lib/photo";
+import { DEVICE_BLOCKED, DEVICE_LINKED, EVENT_NOT_FOUND, PHOTO_NOT_SENT, PHOTO_REFUSED } from "./guestErrors";
 import type {
   ApiResponse,
   Photo,
@@ -35,7 +36,7 @@ export async function getPhotosByEventToken(eventToken: string): Promise<Photo[]
     );
     return unwrapApiResponse(response).map(toPhoto);
   } catch (error) {
-    throw new Error(getApiErrorMessage(error, "No se pudieron cargar las fotos"), { cause: error });
+    throw new Error(getApiErrorMessage(error, "No se pudieron cargar las fotos.", { 404: EVENT_NOT_FOUND }), { cause: error });
   }
 }
 
@@ -96,7 +97,12 @@ export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfi
     );
     upload = unwrapApiResponse(response);
   } catch (error) {
-    throw new Error(getApiErrorMessage(error, "No se pudo preparar la subida"), { cause: error });
+    throw new Error(getApiErrorMessage(error, "No se pudo preparar la subida. Intenta de nuevo.", {
+      400: PHOTO_REFUSED,
+      403: DEVICE_BLOCKED,
+      404: EVENT_NOT_FOUND,
+      409: DEVICE_LINKED,
+    }), { cause: error });
   }
 
   let uploadResponse: Response;
@@ -107,10 +113,10 @@ export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfi
       body: file,
     });
   } catch (error) {
-    throw new Error("No se pudo enviar la foto a S3", { cause: error });
+    throw new Error(PHOTO_NOT_SENT, { cause: error });
   }
   if (!uploadResponse.ok) {
-    throw new Error("S3 rechazó la subida de la foto");
+    throw new Error(PHOTO_NOT_SENT);
   }
 
   try {
@@ -124,6 +130,11 @@ export async function uploadPhoto(params: UploadPhotoParams): Promise<PhotoConfi
     );
     return unwrapApiResponse(response);
   } catch (error) {
-    throw new Error(getApiErrorMessage(error, "La foto subió, pero no se pudo confirmar"), { cause: error });
+    throw new Error(getApiErrorMessage(error, "La foto se envió, pero no se pudo registrar. Intenta de nuevo.", {
+      400: PHOTO_REFUSED,
+      403: DEVICE_BLOCKED,
+      404: "La foto no llegó a guardarse. Intenta subirla de nuevo.",
+      409: DEVICE_LINKED,
+    }), { cause: error });
   }
 }

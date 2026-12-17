@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
-import { SessionProvider } from "@/features/session";
+import { EventCodeRoute, SessionProvider } from "@/features/session";
 import AuthPage from "@/features/auth/AuthPage";
 import CodeEntryPage from "@/features/auth/CodeEntryPage";
 import EventSelectorPage from "@/features/auth/EventSelectorPage";
@@ -31,9 +31,11 @@ const App = () => {
               </Suspense>
             }
           />
-          <Route path="/event/:eventToken" element={<LandingPage />} />
-          <Route path="/event/:eventToken/upload" element={<UploadPage />} />
-          <Route path="/event/:eventToken/wall" element={<WallPage />} />
+          <Route path="/event/:eventToken" element={<EventCodeRoute />}>
+            <Route index element={<LandingPage />} />
+            <Route path="upload" element={<UploadPage />} />
+            <Route path="wall" element={<WallPage />} />
+          </Route>
         </Routes>
       </AuthSessionProvider>
     </SessionProvider>

@@ -71,7 +71,7 @@ describe("photos service", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 403 }));
 
     await expect(uploadPhoto({ eventToken: "event", guestId: "guest", file }))
-      .rejects.toThrow("S3 rechazó");
+      .rejects.toThrow("No se pudo enviar la foto");
     expect(apiPost).toHaveBeenCalledTimes(1);
   });
 

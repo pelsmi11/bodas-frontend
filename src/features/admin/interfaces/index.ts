@@ -9,6 +9,15 @@ export interface ConfirmButtonProps extends Omit<AdminButtonProps, "onClick"> {
   onConfirm: () => void;
 }
 
+export interface ConfirmDialogProps {
+  title: string;
+  /** The consequence, in a sentence or two. */
+  children: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}
+
 export interface PanelProps {
   className?: string;
   children: ReactNode;
@@ -58,7 +67,10 @@ export interface EventSectionProps {
 }
 
 export interface PhotoSheetProps {
+  eventId: number;
   photos: AdminPhoto[];
+  /** Hidden when a status filter already says it. */
+  showStatus: boolean;
   onChanged: () => void;
 }
 
@@ -68,12 +80,17 @@ export interface PhotoViewerProps {
   total: number;
   marked: boolean;
   busy: boolean;
+  /** The image did not load (an expired link is reloaded on its own). */
+  broken: boolean;
   hasPrevious: boolean;
   hasNext: boolean;
   onMark: () => void;
   onApprove: () => void;
   onReject: () => void;
   onRemove: () => void;
+  /** Absent when no device identifies who uploaded it. */
+  onBlock?: () => void;
+  onImageError: () => void;
   onClose: () => void;
   onPrevious: () => void;
   onNext: () => void;

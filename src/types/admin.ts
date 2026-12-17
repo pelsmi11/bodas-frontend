@@ -11,6 +11,8 @@ export interface AdminPhoto {
   id: string;
   status: PhotoStatus;
   userName: string | null;
+  /** The uploading device; null for photos of signed-in users without one. */
+  guestUuid: string | null;
   eventId: number;
   uploadedAt: string | null;
   moderationDetails: { reason?: string; source?: string } | null;
@@ -27,6 +29,9 @@ export interface AdminEvent {
   status: "DRAFT" | "ACTIVE" | "ENDED" | "ARCHIVED";
   isActive: boolean;
   photoCount: number;
+  /** Still waiting for moderation: only while it runs, or after it failed. */
+  pendingCount: number;
+  rejectedCount: number;
 }
 
 export interface EventInput {

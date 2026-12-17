@@ -1,38 +1,48 @@
 import { motion } from "motion/react";
 import type { UploadsChartProps } from "../interfaces";
 import { CALM } from "../utils/constants";
-import { formatBucket, photoCountLabel, toUploadBuckets } from "../utils/functions";
+import { axisLabels, formatBucket, photoCountLabel, toUploadBuckets } from "../utils/functions";
 
 export const UploadsChart = ({ rows }: UploadsChartProps) => {
   const { unit, buckets } = toUploadBuckets(rows);
   if (buckets.length === 0) return <p className="text-muted-foreground">Todavía no hay fotos.</p>;
 
   const max = Math.max(...buckets.map((bucket) => bucket.uploads));
+  const peak = buckets.findIndex((bucket) => bucket.uploads === max);
+  const labels = axisLabels(buckets, unit);
 
   return (
     <figure>
-      <figcaption className="mb-4 text-sm text-muted-foreground">
-        Fotos subidas por {unit === "hour" ? "hora" : "día"}, máximo {max}
+      <figcaption className="mb-8 text-sm text-muted-foreground">
+        Fotos subidas por {unit === "hour" ? "hora" : "día"}. El pico: {photoCountLabel(max)} el{" "}
+        {formatBucket(buckets[peak].start, unit)}.
       </figcaption>
-      <div aria-hidden="true" className="flex h-44 items-end justify-start gap-0.5 border-b border-border">
+      {/* Each bar sits centred in an equal slot, so the labels below line up with it. */}
+      <div aria-hidden="true" className="flex h-44 items-end border-b border-border">
         {buckets.map((bucket, index) => (
-          <div key={bucket.start.getTime()} className="group relative flex h-full max-w-6 flex-1 items-end">
+          <div key={bucket.start.getTime()} className="group relative flex h-full flex-1 items-end justify-center px-px">
             <motion.div
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
               transition={{ ...CALM, duration: 0.6, delay: index * 0.02 }}
-              className="w-full origin-bottom rounded-t bg-primary group-hover:bg-foreground"
+              className="w-full max-w-6 origin-bottom rounded-t bg-primary group-hover:bg-foreground"
               style={{ height: `${(bucket.uploads / max) * 100}%` }}
             />
-            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs text-background group-hover:block">
+            {index === peak && (
+              <span className="absolute bottom-full mb-1 text-xs tabular-nums text-foreground">{max}</span>
+            )}
+            <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs text-background group-hover:block">
               {formatBucket(bucket.start, unit)}: {photoCountLabel(bucket.uploads)}
             </span>
           </div>
         ))}
       </div>
-      <div aria-hidden="true" className="mt-1 flex justify-between text-xs text-muted-foreground">
-        <span>{formatBucket(buckets[0].start, unit)}</span>
-        {buckets.length > 1 && <span>{formatBucket(buckets[buckets.length - 1].start, unit)}</span>}
+      <div aria-hidden="true" className="mt-1 flex text-xs text-muted-foreground">
+        {labels.map((label, index) => (
+          <div key={buckets[index].start.getTime()} className="relative h-4 flex-1">
+            {label && <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{label}</span>}
+          </div>
+        ))}
       </div>
       <details className="mt-4 text-sm">
         <summary className="cursor-pointer text-primary">Ver como tabla</summary>

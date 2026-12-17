@@ -16,12 +16,12 @@ describe("redirect contract (FR-004) — computed by the frontend", () => {
 
   it("guest with origin event returns to that event", () => {
     const session = makeSession({ events: [] });
-    expect(redirectTarget(session, null, "tok-origin")).toBe("/event/tok-origin");
+    expect(redirectTarget(session, null, "tok-origin")).toBe("/event/tok-origin/upload");
   });
 
   it("guest with exactly one event goes to that event", () => {
     const session = makeSession({ events: [{ eventId: 7, name: "Boda", eventToken: "tok7", role: "PARTICIPANT" }] });
-    expect(redirectTarget(session)).toBe("/event/tok7");
+    expect(redirectTarget(session)).toBe("/event/tok7/upload");
   });
 
   it("guest with several events goes to the selector (no silent default)", () => {

@@ -1,9 +1,17 @@
 import { AxiosError } from "axios";
-import { Ban, Check, Download, Pencil, Trash2, UserCog, type LucideIcon } from "lucide-react";
+import { Ban, Check, Download, KeyRound, Pencil, Power, Trash2, UserCog, type LucideIcon } from "lucide-react";
 import { describeApiFailure } from "@/lib/axios";
-import type { AdminPhoto, AuditEntry, EventDevice, EventStats, UploadsPerHour } from "@/types/admin";
+import type { AdminEvent, AdminPhoto, AuditEntry, EventDevice, EventStats, UploadsPerHour } from "@/types/admin";
 import type { UploadBucket, UploadUnit } from "../../interfaces";
-import { CALM, HOUR_MS, MAX_CHART_DAYS } from "../constants";
+import {
+  CALM,
+  EVENT_STATE_LABEL,
+  HOUR_MS,
+  MAX_AXIS_LABELS,
+  MAX_CHART_DAYS,
+  MODERATION_LABEL,
+  URL_REFRESH_MARGIN_MS,
+} from "../constants";
 
 /** `byStatus` overrides the generic copy where the admin needs a specific explanation. */
 export const adminError = (error: unknown, byStatus: Record<number, string> = {}): string => {
@@ -14,8 +22,57 @@ export const adminError = (error: unknown, byStatus: Record<number, string> = {}
 export const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }) : "Sin fecha";
 
+/** Where a wedding card leads: straight to its unmoderated photos when it has any. */
+export const eventLink = (event: AdminEvent): string =>
+  event.pendingCount > 0 ? `/admin/events/${event.id}?tab=photos&status=PENDING` : `/admin/events/${event.id}`;
+
+/** Who uploaded it, named like the guest list names devices; null when nothing identifies them. */
+export const uploaderLabel = (photo: AdminPhoto): string | null =>
+  photo.userName ?? (photo.guestUuid ? anonymousLabel(photo.guestUuid) : null);
+
 export const photoAlt = (photo: AdminPhoto): string =>
-  `Foto de ${photo.userName ?? "un invitado"}, ${formatDate(photo.uploadedAt)}`;
+  `Foto de ${uploaderLabel(photo) ?? "un invitado"}, ${formatDate(photo.uploadedAt)}`;
+
+const REKOGNITION_REJECTION = /^Rejected by Rekognition:\s*/;
+
+/**
+ * Why a rejected photo was rejected, in Spanish. Approvals say nothing: every photo would repeat it.
+ * The worker writes "Rejected by Rekognition: Explicit Nudity (85.3%), Violence (70.0%)".
+ */
+export const moderationNote = (photo: AdminPhoto): string | null => {
+  if (photo.status !== "REJECTED") return null;
+  const reason = photo.moderationDetails?.reason?.trim();
+  if (!reason) return photo.moderationDetails?.source === "admin-manual" ? "Rechazada por el equipo" : null;
+  if (!REKOGNITION_REJECTION.test(reason)) return `Motivo: ${reason}`;
+  const labels = [...reason.replace(REKOGNITION_REJECTION, "").matchAll(/([^,(]+?)\s*\((\d+(?:\.\d+)?)%\)/g)].map(
+    ([, name, confidence]) =>
+      `${MODERATION_LABEL[name.trim().toLowerCase()] ?? name.trim()} (${Math.round(Number(confidence))} %)`,
+  );
+  return labels.length > 0 ? `Motivo: ${labels.join(", ")}` : "Rechazada por la moderación automática";
+};
+
+/** When a presigned S3 URL stops working (X-Amz-Date + X-Amz-Expires), or null if it does not say. */
+export const urlExpiresAt = (url: string): number | null => {
+  try {
+    const params = new URL(url).searchParams;
+    const signed = params.get("X-Amz-Date")?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+    const seconds = Number(params.get("X-Amz-Expires"));
+    if (!signed || !seconds) return null;
+    const [, year, month, day, hour, minute, second] = signed.map(Number);
+    return Date.UTC(year, month - 1, day, hour, minute, second) + seconds * 1000;
+  } catch {
+    return null;
+  }
+};
+
+export const isUrlExpiring = (url: string, now = Date.now()): boolean => {
+  const expiresAt = urlExpiresAt(url);
+  return expiresAt !== null && now >= expiresAt - URL_REFRESH_MARGIN_MS;
+};
+
+/** Short state for the wedding list; null for an active wedding. */
+export const eventStateLabel = (event: AdminEvent): string | null =>
+  !event.isActive ? "Desactivada" : (EVENT_STATE_LABEL[event.status] ?? null);
 
 export const formatDay = (iso: string): string => new Date(iso).toLocaleDateString("es", { day: "numeric" });
 
@@ -25,13 +82,10 @@ export const formatMonth = (iso: string): string =>
 export const formatWeekdayTime = (iso: string): string =>
   new Date(iso).toLocaleString("es", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 
-export const formatBucket = (date: Date, unit: UploadUnit): string =>
-  date.toLocaleString(
-    "es",
-    unit === "hour"
-      ? { day: "numeric", month: "short", hour: "numeric" }
-      : { day: "numeric", month: "short" },
-  );
+export const formatBucket = (date: Date, unit: UploadUnit): string => {
+  const day = date.toLocaleDateString("es", { day: "numeric", month: "short" });
+  return unit === "hour" ? `${day}, ${date.getHours()} h` : day;
+};
 
 export const photoCountLabel = (count: number): string => (count === 1 ? "1 foto" : `${count} fotos`);
 
@@ -65,6 +119,8 @@ export const actionIcon = (action: string): LucideIcon => {
   if (action.startsWith("ADMIN_")) return UserCog;
   if (action.startsWith("DEVICE_")) return Ban;
   if (action === "PHOTOS_EXPORTED") return Download;
+  if (action === "EVENT_TOKEN_REGENERATED") return KeyRound;
+  if (action === "EVENT_ACTIVATED" || action === "EVENT_DEACTIVATED") return Power;
   if (action === "PHOTO_APPROVED") return Check;
   if (action === "PHOTO_REJECTED" || action === "PHOTO_DELETED") return Trash2;
   return Pencil;
@@ -74,6 +130,25 @@ export const actionIcon = (action: string): LucideIcon => {
 export const readableTarget = ({ action, target }: AuditEntry): string | null => {
   if (action.startsWith("ADMIN_")) return target;
   return action.startsWith("DEVICE_") && target ? anonymousLabel(target) : null;
+};
+
+/**
+ * Labels for the time axis, null where a bar gets none: at most MAX_AXIS_LABELS, evenly spaced,
+ * plus the last bar when it has room. Hours repeat the date only where the day changes.
+ */
+export const axisLabels = (buckets: UploadBucket[], unit: UploadUnit): (string | null)[] => {
+  const step = Math.ceil(buckets.length / MAX_AXIS_LABELS);
+  let lastDay = "";
+  return buckets.map((bucket, index) => {
+    const last = index === buckets.length - 1;
+    if (index % step !== 0 && !last) return null;
+    if (last && index % step !== 0 && index % step <= step / 2) return null;
+    if (unit === "day") return formatBucket(bucket.start, unit);
+    const day = bucket.start.toDateString();
+    if (day === lastDay) return `${bucket.start.getHours()} h`;
+    lastDay = day;
+    return formatBucket(bucket.start, unit);
+  });
 };
 
 /** Local-time buckets without gaps: hours for up to two days of uploads, otherwise the last 31 days. */

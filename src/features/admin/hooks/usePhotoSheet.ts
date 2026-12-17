@@ -4,13 +4,14 @@ import type { AdminPhoto } from "@/types/admin";
 import { photoCountLabel } from "../utils/functions";
 import { useAdminAction } from "./useAdminAction";
 
-export const usePhotoSheet = (photos: AdminPhoto[], onChanged: () => void) => {
+export const usePhotoSheet = (eventId: number, photos: AdminPhoto[], onChanged: () => void) => {
   const [marked, setMarked] = useState<string[]>([]);
   const { busy, run } = useAdminAction();
   // A reload can drop photos that were marked.
   const ids = photos.filter((photo) => marked.includes(photo.id)).map((photo) => photo.id);
   const count = photoCountLabel(ids.length);
   const allMarked = ids.length === photos.length;
+  const markedPhotos = photos.filter((photo) => ids.includes(photo.id));
 
   const isMarked = (id: string) => ids.includes(id);
   const toggle = (id: string) => setMarked(isMarked(id) ? ids.filter((other) => other !== id) : [...ids, id]);
@@ -35,17 +36,26 @@ export const usePhotoSheet = (photos: AdminPhoto[], onChanged: () => void) => {
   const reject = (targets = ids) =>
     decide(targets, "Rechazada", (photoIds) => adminApi.moderate(photoIds, "REJECT"));
   const remove = (targets = ids) => decide(targets, "Borrada", adminApi.deletePhotos);
+  const block = (guestUuid: string) =>
+    run(
+      () => adminApi.setBlocked(eventId, guestUuid, true),
+      "Bloqueado: ese dispositivo ya no puede subir fotos a esta boda",
+    );
 
   return {
     busy,
     count,
     hasMarked: ids.length > 0,
     allMarked,
+    // Nothing to do when every marked photo already has that status.
+    canApprove: markedPhotos.some((photo) => photo.status !== "APPROVED"),
+    canReject: markedPhotos.some((photo) => photo.status !== "REJECTED"),
     isMarked,
     toggle,
     toggleAll,
     approve,
     reject,
     remove,
+    block,
   };
 };

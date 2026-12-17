@@ -1,3 +1,5 @@
 export { useSessionStore } from './lib/store/useSessionStore'
 export { SessionProvider } from './components/SessionProvider'
+export { EventCodeRoute } from './components/EventCodeRoute'
+export { EventUnavailable } from './components/EventUnavailable'
 export { useGuestUuid } from './hooks/useGuestUuid'

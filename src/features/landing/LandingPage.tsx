@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { HeroSection, QrCard, HowItWorksSection } from "./components";
 import { useLanding } from "./hooks";
+import { EventUnavailable } from "@/features/session";
 
 const LandingPage = () => {
   const { eventToken } = useParams<{ eventToken: string }>();
@@ -11,13 +12,7 @@ const LandingPage = () => {
     return <main className="min-h-screen flex items-center justify-center">Cargando…</main>;
   }
 
-  if (!event) {
-    return (
-      <main className="min-h-screen flex items-center justify-center text-muted-foreground">
-        {error || "Evento no encontrado"}
-      </main>
-    );
-  }
+  if (!event) return <EventUnavailable message={error || "No se pudo cargar la boda. Intenta de nuevo."} />;
 
   return (
     <main className="min-h-screen">
@@ -27,7 +22,7 @@ const LandingPage = () => {
           <span className="font-display italic text-xl">Petals</span>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-12 items-center">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center [&>*]:min-w-0">
           <HeroSection eventToken={eventToken ?? ""} />
           <QrCard
             event={event}

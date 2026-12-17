@@ -11,20 +11,30 @@ vi.mock("@/lib/axios", () => ({
   unwrapApiResponse: (response: { data: { data: unknown } }) => response.data.data,
 }));
 
-import { PendingPage } from "./PendingPage";
+import { MemoryRouter } from "react-router-dom";
+import { EventPhotos } from "./EventPhotos";
 
-const page = (ids: string[]) => ({
+const renderPhotos = (url = "/admin/events/1?tab=photos&status=PENDING") =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <EventPhotos eventId={1} />
+    </MemoryRouter>,
+  );
+
+const page = (ids: string[], extra: Record<string, unknown> = {}) => ({
   data: {
     data: {
       content: ids.map((id) => ({
         id,
         status: "PENDING",
         userName: id,
+        guestUuid: null,
         eventId: 1,
         uploadedAt: null,
         moderationDetails: null,
         imageUrl: `https://s3/${id}`,
         thumbnailUrl: `https://s3/${id}`,
+        ...extra,
       })),
       totalElements: ids.length,
       totalPages: 1,
@@ -33,7 +43,7 @@ const page = (ids: string[]) => ({
   },
 });
 
-describe("PendingPage", () => {
+describe("EventPhotos", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     // jsdom lacks modal dialogs.
@@ -48,7 +58,7 @@ describe("PendingPage", () => {
 
   it("approves only the marked photos and reloads the queue", async () => {
     get.mockResolvedValueOnce(page(["ana", "leo"])).mockResolvedValueOnce(page(["leo"]));
-    render(<PendingPage />);
+    renderPhotos();
 
     await userEvent.click(await screen.findByRole("button", { name: /Marcar foto de ana/ }));
     await userEvent.click(screen.getByRole("button", { name: "Aprobar" }));
@@ -59,7 +69,7 @@ describe("PendingPage", () => {
 
   it("enlarges a photo, moves through the page and marks from the viewer", async () => {
     get.mockResolvedValueOnce(page(["ana", "leo"]));
-    render(<PendingPage />);
+    renderPhotos();
 
     await userEvent.click(await screen.findByRole("button", { name: /^Foto de ana/ }));
     const viewer = within(screen.getByRole("dialog"));
@@ -82,7 +92,7 @@ describe("PendingPage", () => {
       .mockResolvedValueOnce(page(["ana", "leo", "eva"]))
       .mockResolvedValueOnce(page(["leo", "eva"]))
       .mockResolvedValueOnce(page(["eva"]));
-    render(<PendingPage />);
+    renderPhotos();
     await userEvent.click(await screen.findByRole("button", { name: /Marcar foto de eva/ }));
     await userEvent.click(screen.getByRole("button", { name: /^Foto de ana/ }));
     const viewer = within(screen.getByRole("dialog"));
@@ -103,7 +113,7 @@ describe("PendingPage", () => {
   it("stays on the photo when the decision fails", async () => {
     get.mockResolvedValue(page(["ana", "leo"]));
     post.mockRejectedValueOnce(new Error("x"));
-    render(<PendingPage />);
+    renderPhotos();
     await userEvent.click(await screen.findByRole("button", { name: /^Foto de ana/ }));
     const viewer = within(screen.getByRole("dialog"));
 
@@ -115,7 +125,7 @@ describe("PendingPage", () => {
 
   it("asks before deleting", async () => {
     get.mockResolvedValueOnce(page(["ana"])).mockResolvedValueOnce(page([]));
-    render(<PendingPage />);
+    renderPhotos();
 
     await userEvent.click(await screen.findByRole("button", { name: "Marcar todas" }));
     await userEvent.click(screen.getByRole("button", { name: "Borrar" }));
@@ -123,12 +133,88 @@ describe("PendingPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "¿Borrar 1 foto?" }));
 
     expect(remove).toHaveBeenCalledWith("/v1/admin/photos", { params: { ids: "ana" } });
-    expect(await screen.findByText("Todo revisado")).toBeTruthy();
+    expect(await screen.findByText("No hay fotos con este filtro.")).toBeTruthy();
+  });
+
+  it("opens on the status filter in the link and keeps it in the URL", async () => {
+    get.mockResolvedValue(page([]));
+    renderPhotos();
+
+    expect(await screen.findByRole("button", { name: "Pendientes", pressed: true })).toBeTruthy();
+    expect(get).toHaveBeenCalledWith(expect.stringContaining("/events/1/photos"), {
+      params: expect.objectContaining({ status: "PENDING", page: 0 }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Todas" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenLastCalledWith(expect.stringContaining("/events/1/photos"), {
+        params: expect.not.objectContaining({ status: expect.anything() }),
+      }),
+    );
+  });
+
+  it("offers only the decisions that change something for the marked photos", async () => {
+    get.mockResolvedValueOnce(page(["ana"], { status: "APPROVED" }));
+    renderPhotos("/admin/events/1?tab=photos&status=APPROVED");
+
+    await userEvent.click(await screen.findByRole("button", { name: /Marcar foto de ana/ }));
+
+    expect(screen.getByRole("button", { name: "Aprobar" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Rechazar" })).toHaveProperty("disabled", false);
+    // The filter already says the status.
+    expect(screen.queryByText("Aprobada")).toBeNull();
+  });
+
+  it("blocks the device that uploaded the photo from the viewer, after asking", async () => {
+    get.mockResolvedValueOnce(page(["ana"], { userName: null, guestUuid: "1234abcd-0000-0000-0000-000000000000" }));
+    post.mockResolvedValueOnce({ data: { data: 1 } });
+    renderPhotos();
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Foto de Anónimo 1234abcd/ }));
+    const viewer = within(screen.getByRole("dialog"));
+    await userEvent.click(viewer.getByRole("button", { name: /Bloquear a quien la subió/ }));
+    expect(post).not.toHaveBeenCalled();
+    await userEvent.click(viewer.getByRole("button", { name: "¿Bloquear ese dispositivo?" }));
+
+    expect(post).toHaveBeenCalledWith("/v1/admin/events/1/devices/block", {
+      guestUuids: ["1234abcd-0000-0000-0000-000000000000"],
+    });
+  });
+
+  it("shows why a photo was rejected, in Spanish", async () => {
+    get.mockResolvedValueOnce(
+      page(["ana"], {
+        status: "REJECTED",
+        moderationDetails: { source: "rekognition", reason: "Rejected by Rekognition: Explicit Nudity (85.3%)" },
+      }),
+    );
+    renderPhotos("/admin/events/1?tab=photos");
+
+    expect(await screen.findByText("Motivo: desnudez explícita (85 %)")).toBeTruthy();
+  });
+
+  it("reloads the list when an image link expired, and marks other broken images", async () => {
+    const signed = (minutesAgo: number) => {
+      const date = new Date(Date.now() - minutesAgo * 60_000).toISOString().replace(/[-:]|\.\d{3}/g, "");
+      return `https://s3/ana?X-Amz-Date=${date}&X-Amz-Expires=3600`;
+    };
+    const fresh = signed(0);
+    get
+      .mockResolvedValueOnce(page(["ana"], { thumbnailUrl: signed(70) }))
+      .mockResolvedValueOnce(page(["ana"], { thumbnailUrl: fresh }));
+    const { container } = renderPhotos();
+    await screen.findByRole("button", { name: /^Foto de ana/ });
+
+    container.querySelector("img")?.dispatchEvent(new Event("error"));
+    await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toBe(fresh));
+
+    container.querySelector("img")?.dispatchEvent(new Event("error"));
+    expect(await screen.findByText("Sin imagen")).toBeTruthy();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it("shows the failure with a retry", async () => {
     get.mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce(page(["ana"]));
-    render(<PendingPage />);
+    renderPhotos();
 
     expect(await screen.findByText("Falló")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Reintentar" }));
